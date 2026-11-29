@@ -26,15 +26,15 @@ const questions = [
       "Finance 📈"
     ]
   }
-  /* {
+  {
     id: 3,
     type: "multiple",
-    text: "Will Snake or Wolf earn more coins?",
+    text: "Who will earn more coins today?",
     options: [
       "Snake 🐍",
       "Wolf 🐺"
     ]
-  } */
+  }
 ];
 
 const todayInPT = new Intl.DateTimeFormat("en-CA", {
