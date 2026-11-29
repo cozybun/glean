@@ -1526,11 +1526,19 @@
             coins: row.coins_earned_coins
           },
           {
+          {
             label: "Toughest Category",
             forecast: answer?.toughest_category,
             actual: actual?.toughest_category,
             correct: row.toughest_category_correct,
             coins: row.toughest_category_coins
+          },
+          {
+            label: "Rivals Winner",
+            forecast: answer?.rivals_winner,
+            actual: actual?.rivals_winner,
+            correct: row.rivals_winner_correct,
+            coins: row.rivals_winner_coins
           }
         ];
     
@@ -1545,15 +1553,19 @@
           tdQuestion.textContent = question.label;
     
           const formatQuestionValue = (value) => {
+            if (question.label === "Rivals Winner") {
+              if (value === "snake") return "Snake 🐍";
+              if (value === "wolf") return "Wolf 🐺";
+              if (value === "tie") return "Tie 🤝";
+              return "—";
+            }
+
             if (question.label === "Toughest Category") {
-              if (value === null || value === undefined || value === "") {
-                return "Tie";
-              }          
-              const text = String(value);
-              return text.charAt(0).toUpperCase() + text.slice(1);
-            }          
-            return value ?? "—";
-          };
+              if (value === "temps") return "Temps 🌞";
+              if (value === "finance") return "Finance 📈";
+              if (value == null && actual && answer?.toughest_category != null && value === question.actual) return "Tie 🤝";
+              return "—";
+            }
           
           const tdForecast = document.createElement("td");
           tdForecast.textContent = formatQuestionValue(question.forecast);
