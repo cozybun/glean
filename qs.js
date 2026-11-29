@@ -344,14 +344,6 @@ function renderComplete() {
         >
           Edit Answers
         </button>
-
-        <a
-          id="view-score"
-          class="completion-button"
-          href="score"
-        >
-          View Score
-        </a>
       </div>
     </div>
   `;
@@ -359,13 +351,6 @@ function renderComplete() {
   document
     .getElementById("edit-answers")
     .addEventListener("click", startEditing);
-
-  document
-    .getElementById("view-score")
-    .addEventListener("click", () => {
-      localStorage.setItem("scoreCategory", "questions");
-    });
-  void updateQuestionsScoreGlow();
 }
 
 function startEditing() {
@@ -560,7 +545,15 @@ async function initQuestions() {
   }
 }
 
-initQuestions();
+document
+  .getElementById("view-score")
+  .addEventListener("click", () => {
+    localStorage.setItem("scoreCategory", "questions");
+  });
+
+initQuestions().then(() => {
+  void updateQuestionsScoreGlow();
+});
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     void updateQuestionsScoreGlow();
