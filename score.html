@@ -2218,7 +2218,7 @@
   
     const circles = circlesByCity.join(" ");
     const dateLine = ` ${formatShareDate(ydayLabel)}    ${successCount}/${totalCount}`;
-    const statsLine = `🪙 ${toNumber(totalCoins, 0)}  💗 ${formatSigned(totalAura)}  🌟 ${toNumber(currentStreak, 0)}`;
+    const statsLine = `🌟 ${toNumber(currentStreak, 0)}`;
   
     const lines = [
       { text: "Glean 🔮", isSpace: false, bias: 2 },  // bias = # of spaces to left of text
@@ -2331,7 +2331,7 @@
       { text: "⛽  ₿  🥇", bias: 1 },
       { text: `${gasCircle} ${btcCircle} ${goldCircle}`, bias: 0 },
       { text: "", bias: 0 },
-      { text: `🪙 ${totalCoins}  💗 ${formatSignedNumber(totalAura)}  🌟 ${currentStreak}`, bias: 0 }
+      { text: `🌟 ${currentStreak}`, bias: 0 }
     ];
 
     const maxLength = Math.max(...lines.map(({ text }) => Array.from(text).length));
