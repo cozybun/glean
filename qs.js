@@ -25,7 +25,7 @@ const questions = [
       "Temps 🌞",
       "Finance 📈"
     ]
-  }
+  },
   {
     id: 3,
     type: "multiple",
@@ -113,7 +113,7 @@ async function loadSavedAnswers() {
 
   const { data, error } = await client
     .from("questions_answers")
-    .select("coins_earned, toughest_category")
+    .select("coins_earned, toughest_category, rivals_winner")
     .eq("user_id", currentUserId)
     .eq("date", todayInPT)
     .maybeSingle();
@@ -140,6 +140,12 @@ async function loadSavedAnswers() {
     savedAnswers[2] = categoryMap[data.toughest_category];
   }
 
+  const rivalsMap = {
+    snake: "Snake 🐍",
+    wolf: "Wolf 🐺"
+  };
+
+  if (data.rivals_winner != null) { savedAnswers[3] = rivalsMap[data.rivals_winner]; }
   console.log("Saved question answers loaded");
 }
 
@@ -450,6 +456,45 @@ async function saveToughestCategory(value) {
   return true;
 }
 
+async function saveRivalsWinner(value) {
+  if (!currentUserId) {
+    console.error("Cannot save: no current user.");
+    return false;
+  }
+
+  const rivalsMap = {
+    "Snake 🐍": "snake",
+    "Wolf 🐺": "wolf"
+  };
+
+  const databaseValue = rivalsMap[value];
+  if (!databaseValue) {
+    console.error("Invalid rivals winner:", value);
+    return false;
+  }
+
+  const { error } = await client
+    .from("questions_answers")
+    .upsert(
+      {
+        user_id: currentUserId,
+        date: todayInPT,
+        rivals_winner: databaseValue,
+        updated_at: new Date().toISOString()
+      },
+      {
+        onConflict: "user_id,date"
+      }
+    );
+
+  if (error) {
+    console.error("Could not save rivals winner:", error);
+    return false;
+  }
+
+  console.log("Rivals winner saved");
+  return true;
+}
 saveAnswerBtn.addEventListener("click", async () => {
   if (selectedAnswer == null) return;
 
@@ -485,6 +530,16 @@ saveAnswerBtn.addEventListener("click", async () => {
     }
   }
 
+  if (question.id === 3) {
+    saveAnswerBtn.disabled = true;
+    const saved = await saveRivalsWinner(selectedAnswer);
+
+    if (!saved) {
+      saveAnswerBtn.disabled = false;
+      questionStatusEl.textContent = "Could not save. Try again.";
+      return;
+    }
+  }
   savedAnswers[question.id] = selectedAnswer;  // temporary local storage still handles the editing UI
   transitionToNext();
 });
