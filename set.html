@@ -12,7 +12,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
-      margin: 2rem auto;
+      margin: 0 auto 2rem;
       max-width: 480px;
       width: min(480px, 100%);
     }
@@ -273,7 +273,7 @@
       <p> Each card has 4 features: </p>
     
       <p>
-        <strong> Shape: </strong> Bun, Snake, or Wolf <br>
+        <strong> Animal: </strong> Bun, Snake, or Wolf <br>
         <strong> Color: </strong> Red, Green, or Blue <br>
         <strong> Shading: </strong> Solid, Striped, or Outline <br>
         <strong> Number: </strong> 1, 2, or 3
@@ -286,7 +286,7 @@
       <div id="set-rules-example"></div>    
       <p>
         <strong> ✅ Valid Set! </strong><br>
-        Same shape, number, & shading. Different colors.
+        Same number & shading. Different animals & colors.
       </p>
     
       <p>
@@ -303,21 +303,21 @@
     <p id="set-message" aria-live="polite"> Select 3 cards to find a Set! 🃏 </p>
     
     <div id="set-board">
-      <button class="set-card" data-shape="bun" data-color="green" data-number="1" data-shading="solid"> 🐰</button>
-      <button class="set-card" data-shape="snake" data-color="red" data-number="2" data-shading="striped"> 🐍 </button>
-      <button class="set-card" data-shape="wolf" data-color="blue" data-number="3" data-shading="outline"> 🐺 </button>
+      <button class="set-card" data-animal="bun" data-color="green" data-number="1" data-shading="solid"> 🐰</button>
+      <button class="set-card" data-animal="snake" data-color="red" data-number="2" data-shading="striped"> 🐍 </button>
+      <button class="set-card" data-animal="wolf" data-color="blue" data-number="3" data-shading="outline"> 🐺 </button>
     
-      <button class="set-card" data-shape="bun" data-color="red" data-number="2" data-shading="outline"> 🐰 </button>
-      <button class="set-card" data-shape="snake" data-color="blue" data-number="3" data-shading="solid"> 🐍 </button>
-      <button class="set-card" data-shape="wolf" data-color="green" data-number="1" data-shading="striped"> 🐺 </button>
+      <button class="set-card" data-animal="bun" data-color="red" data-number="2" data-shading="outline"> 🐰 </button>
+      <button class="set-card" data-animal="snake" data-color="blue" data-number="3" data-shading="solid"> 🐍 </button>
+      <button class="set-card" data-animal="wolf" data-color="green" data-number="1" data-shading="striped"> 🐺 </button>
     
-      <button class="set-card" data-shape="bun" data-color="blue" data-number="3" data-shading="striped"> 🐰 </button>
-      <button class="set-card" data-shape="snake" data-color="green" data-number="1" data-shading="outline"> 🐍 </button>
-      <button class="set-card" data-shape="wolf" data-color="red" data-number="2" data-shading="solid"> 🐺 </button>
+      <button class="set-card" data-animal="bun" data-color="blue" data-number="3" data-shading="striped"> 🐰 </button>
+      <button class="set-card" data-animal="snake" data-color="green" data-number="1" data-shading="outline"> 🐍 </button>
+      <button class="set-card" data-animal="wolf" data-color="red" data-number="2" data-shading="solid"> 🐺 </button>
     
-      <button class="set-card" data-shape="bun" data-color="green" data-number="3" data-shading="solid"> 🐰 </button>
-      <button class="set-card" data-shape="snake" data-color="red" data-number="1" data-shading="striped"> 🐍 </button>
-      <button class="set-card" data-shape="wolf" data-color="blue" data-number="2" data-shading="outline"> 🐺 </button>
+      <button class="set-card" data-animal="bun" data-color="green" data-number="3" data-shading="solid"> 🐰 </button>
+      <button class="set-card" data-animal="snake" data-color="red" data-number="1" data-shading="striped"> 🐍 </button>
+      <button class="set-card" data-animal="wolf" data-color="blue" data-number="2" data-shading="outline"> 🐺 </button>
     </div>
 
   </main>
@@ -354,7 +354,7 @@
     blue: "#2563eb"
   };
       
-  const shapes = ["bun", "snake", "wolf"];
+  const animals = ["bun", "snake", "wolf"];
   const colors = ["green", "red", "blue"];
   const numbers = [1, 2, 3];
   const shadings = ["solid", "striped", "outline"];  
@@ -422,11 +422,11 @@
     }
   }
   
-  for (const shape of shapes) {
+  for (const animal of animals) {
     for (const color of colors) {
       for (const number of numbers) {
         for (const shading of shadings) {
-          deck.push({ shape, color, number, shading });
+          deck.push({ animal, color, number, shading });
         }
       }
     }
@@ -450,7 +450,7 @@
         for (let k = j + 1; k < board.length; k++) {
           const threeCards = [board[i], board[j], board[k]];
   
-          const valid = ["shape", "color", "number", "shading"].every(property => {
+          const valid = ["animal", "color", "number", "shading"].every(property => {
             const values = threeCards.map(card => card[property]);
             const uniqueValues = new Set(values);
   
@@ -477,7 +477,7 @@
   cards.forEach((card, index) => {
     const dealt = startingCards[index];
   
-    card.dataset.shape = dealt.shape;
+    card.dataset.animal = dealt.animal;
     card.dataset.color = dealt.color;
     card.dataset.number = dealt.number;
     card.dataset.shading = dealt.shading;
@@ -504,7 +504,7 @@
       const board = [...cards]
         .filter(card => card.style.display !== "none")
         .map(card => ({
-          shape: card.dataset.shape,
+          animal: card.dataset.animal,
           color: card.dataset.color,
           number: Number(card.dataset.number),
           shading: card.dataset.shading
@@ -514,7 +514,7 @@
   }
   
   function isValidSet(selectedCards) {
-    const properties = ["shape", "color", "number", "shading"];
+    const properties = ["animal", "color", "number", "shading"];
   
     return properties.every(property => {
       const values = selectedCards.map(card => card.dataset[property]);
@@ -525,7 +525,7 @@
   }
   
   function renderCard(card) {
-    const shape = card.dataset.shape;
+    const animal = card.dataset.animal;
     const color = card.dataset.color;
     const number = Number(card.dataset.number);
   
@@ -533,9 +533,9 @@
       bun: "🐰",
       snake: "🐍",
       wolf: "🐺"
-    }[shape];
+    }[animal];
 
-    if (shape === "bun") {
+    if (animal === "bun") {
       const bunny = `
         <svg viewBox="0 0 100 100" width="45" height="45"
              xmlns="http://www.w3.org/2000/svg">
@@ -551,7 +551,7 @@
     
 
   card.innerHTML = Array(number).fill(bunny).join("");
-  } else if (shape === "snake") {
+  } else if (animal === "snake") {
     const snake = `
       <svg viewBox="0 0 100 100" width="45" height="45"
            xmlns="http://www.w3.org/2000/svg">
@@ -574,7 +574,7 @@
   
     
     card.innerHTML = Array(number).fill(snake).join("");
-    } else if (shape === "wolf") {
+    } else if (animal === "wolf") {
       const wolf = `
         <svg viewBox="0 0 100 100" width="45" height="45"
              xmlns="http://www.w3.org/2000/svg">
@@ -633,7 +633,7 @@
               return;
             }
   
-            card.dataset.shape = nextCard.shape;
+            card.dataset.animal = nextCard.animal;
             card.dataset.color = nextCard.color;
             card.dataset.number = nextCard.number;
             card.dataset.shading = nextCard.shading;
@@ -648,7 +648,7 @@
             const pool = [  // mix the unused deck with cards currently on the board
               ...deck,
               ...visibleCards.map(card => ({
-                shape: card.dataset.shape,
+                animal: card.dataset.animal,
                 color: card.dataset.color,
                 number: Number(card.dataset.number),
                 shading: card.dataset.shading
@@ -674,7 +674,7 @@
               visibleCards.forEach((card, index) => {
                 const dealt = newBoard[index];
           
-                card.dataset.shape = dealt.shape;
+                card.dataset.animal = dealt.animal;
                 card.dataset.color = dealt.color;
                 card.dataset.number = dealt.number;
                 card.dataset.shading = dealt.shading;
@@ -695,7 +695,7 @@
         const remainingPool = [
           ...deck,
           ...remaining.map(card => ({
-            shape: card.dataset.shape,
+            animal: card.dataset.animal,
             color: card.dataset.color,
             number: Number(card.dataset.number),
             shading: card.dataset.shading
@@ -790,20 +790,22 @@
         rulesToast.close();
       });
     
-    document.getElementById("set-rules-example").innerHTML =
-      ["#dc2626", "#16a34a", "#2563eb"].map(color => `
-        <div class="set-example-card">
-          <svg viewBox="0 0 100 100" style="color:${color}">
-            <path d="M 26 44
-                     C 12 -8, 49 -8, 44 33
-                     Q 50 31, 56 33
-                     C 51 -8, 88 -8, 74 44
-                     C 92 65, 78 92, 50 92
-                     C 22 92, 8 65, 26 44 Z"
-                  fill="currentColor"/>
-          </svg>
-        </div>
-      `).join("");
+    const exampleBoard = document.getElementById("set-rules-example");
+    [
+      { animal: "bun", color: "green" },
+      { animal: "snake", color: "blue" },
+      { animal: "wolf", color: "red" }
+    ].forEach(example => {
+      const card = document.createElement("div");
+      card.className = "set-example-card";
+      card.dataset.animal = example.animal;
+      card.dataset.color = example.color;
+      card.dataset.number = "1";
+      card.dataset.shading = "solid";
+
+      renderCard(card);
+      exampleBoard.appendChild(card);
+    });
 </script>
 <script src="music.js"></script>
 </body>
