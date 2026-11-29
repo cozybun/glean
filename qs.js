@@ -296,7 +296,7 @@ async function updateQuestionsScoreGlow() {
 
     const { data, error } = await client
       .from("questions_scores")
-      .select("coins_earned_coins, toughest_category_coins")
+      .select("coins_earned_coins, toughest_category_coins, rivals_winner_coins")
       .eq("user_id", currentUserId)
       .eq("date", scoreDate)
       .maybeSingle();
@@ -306,7 +306,7 @@ async function updateQuestionsScoreGlow() {
 
     const { data: answer, error: answerError } = await client
       .from("questions_answers")
-      .select("coins_earned, toughest_category")
+      .select("coins_earned, toughest_category, rivals_winner")
       .eq("user_id", currentUserId)
       .eq("date", scoreDate)
       .maybeSingle();
@@ -315,7 +315,8 @@ async function updateQuestionsScoreGlow() {
 
     const hasScore =
       (answer?.coins_earned != null && data.coins_earned_coins != null) ||
-      (answer?.toughest_category != null && data.toughest_category_coins != null);
+      (answer?.toughest_category != null && data.toughest_category_coins != null) ||
+      (answer?.rivals_winner != null && data.rivals_winner_coins != null)
 
     btn.classList.toggle("new-scores", hasScore);
   } catch (error) {
