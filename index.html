@@ -210,11 +210,20 @@
           localStorage.setItem(key, visitorId);
         }
     
-        const params = new URLSearchParams(window.location.search);    
+        const params = new URLSearchParams(window.location.search);
+        const attributionKey = "glean_visitor_attribution";
+
+        if (localStorage.getItem(attributionKey) === null) {
+          localStorage.setItem(attributionKey, JSON.stringify({
+            source: params.get("utm_source")?.slice(0, 80) || null,
+            campaign: params.get("utm_campaign")?.slice(0, 80) || null
+          }));
+        }
+        const attribution = JSON.parse(localStorage.getItem(attributionKey));    
         const { error } = await client.rpc("record_site_visit", {
           p_visitor_id: visitorId,
-          p_utm_source: params.get("utm_source"),
-          p_utm_campaign: params.get("utm_campaign")
+          p_utm_source: attribution.source,
+          p_utm_campaign: attribution.campaign
         });
     
         if (error) {
