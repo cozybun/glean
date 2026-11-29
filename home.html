@@ -852,7 +852,43 @@
     const SUPABASE_PUB_KEY = "sb_publishable_lQ27fzzwJf27dUWPEW8UQA_NTY7naO6";
     const client = window.__supabase_client || supabase.createClient(SUPABASE_URL, SUPABASE_PUB_KEY);
     window.__supabase_client = client;
+        async function recordSiteVisit() {
+      try {
+        const key = "glean_visitor_id";
+        let visitorId = localStorage.getItem(key);
 
+        if (!visitorId) {
+          visitorId = crypto.randomUUID();
+          localStorage.setItem(key, visitorId);
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const attributionKey = "glean_visitor_attribution";
+
+        if (localStorage.getItem(attributionKey) === null) {
+          localStorage.setItem(attributionKey, JSON.stringify({
+            source: params.get("utm_source")?.slice(0, 80) || null,
+            campaign: params.get("utm_campaign")?.slice(0, 80) || null
+          }));
+        }
+
+        const attribution = JSON.parse(localStorage.getItem(attributionKey));
+
+        const { error } = await client.rpc("record_site_visit", {
+          p_visitor_id: visitorId,
+          p_utm_source: attribution.source,
+          p_utm_campaign: attribution.campaign
+        });
+
+        if (error) {
+          console.warn("Visitor tracking failed:", error.message);
+        }
+      } catch (error) {
+        console.warn("Visitor tracking unavailable:", error.message);
+      }
+    }
+
+    void recordSiteVisit();
     const CALLBACK_URL = `${window.location.origin}${window.location.pathname}`;
 
     const restoreWrap = document.getElementById("restore-wrap");
