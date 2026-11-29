@@ -217,11 +217,18 @@
       max-width: 480px;
       margin: 0 auto;
       position: relative;
-      top: 0;
+      top: 2rem;
+      left: 2rem;
       display: flex;
       justify-content: flex-end;
       align-items: center;
       gap: 0.45rem;
+    }
+
+    @media (max-width: 540px) {
+      .music-wrap {
+        left: 0;
+      }
     }
     
     #musicToggle {
