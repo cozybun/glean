@@ -1167,7 +1167,8 @@
         <li><strong> Questions Score </strong> Each correct answer earns 10🪙 </li>
         <li><strong> How many coins will I earn today?</strong> Earn 10🪙 if your answer is within 200 coins of your actual coins earned total </li>
         <li><strong> Which will be the toughest category?</strong> Earn 10🪙 for correctly forecasting the daily category where players earn the fewest total coins </li>
-        <li><strong> Max Score </strong> The maximum possible Questions score is currently 20🪙 </li>
+        <li><strong> Who will earn more coins today?</strong> Earn 10🪙 for correctly forecasting whether Snake or Wolf earn more coins </li>
+        <li><strong> Max Score </strong> The maximum possible Questions score is currently 30🪙 </li>
       </ul>
     </div>
   </div>
@@ -2408,14 +2409,14 @@
     
     const { data: answer, error: answerError } = await client
       .from("questions_answers")
-      .select("coins_earned, toughest_category")
+      .select("coins_earned, toughest_category, rivals_winner")
       .eq("user_id", currentUserId)
       .eq("date", data.date)
       .maybeSingle();
     
     const { data: actual, error: actualError } = await client
       .from("questions_actuals")
-      .select("toughest_category")
+       .select("toughest_category, rivals_winner")
       .eq("date", data.date)
       .maybeSingle();
     
@@ -2435,6 +2436,18 @@
       if (value === "finance") return "Finance 📈";
       return "—";
     };
+
+    const rivalsLabel = (value) => {
+      if (value === "snake") return "Snake 🐍";
+      if (value === "wolf") return "Wolf 🐺";
+      if (value === "tie") return "Tie 🤝";
+      return "—";
+    };
+
+    const rivalsWinnerIcon =
+      data.rivals_winner_correct === true ? "✅" :
+      data.rivals_winner_correct === false ? "❌" :
+      "➖";
     
     const coinsEarnedIcon =
       data.coins_earned_correct === true ? "✅" :
@@ -2486,8 +2499,26 @@
           </div>
         </div>
     
+        <div class="questions-score-item">
+          <div class="questions-score-question">
+            Who will earn more coins today?
+          </div>
+
+          <div>
+            Forecast: ${rivalsLabel(answer?.rivals_winner)}
+          </div>
+
+          <div>
+            Actual: ${rivalsLabel(actual?.rivals_winner)}
+          </div>
+
+          <div class="questions-score-earned">
+            ${rivalsWinnerIcon} ${data.rivals_winner_coins ?? 0} 🪙
+          </div>
+        </div>
+
         <div class="questions-score-total">
-          🪙 ${data.total_coins ?? 0} / 10
+          🪙 ${data.total_coins ?? 0} / 30
         </div>
     
       </div>
@@ -2498,7 +2529,8 @@
       !actualError &&
       (
         (answer?.coins_earned != null && data.coins_earned_coins != null) ||
-        (answer?.toughest_category != null && data.toughest_category_coins != null)
+        (answer?.toughest_category != null && data.toughest_category_coins != null) ||
+        (answer?.rivals_winner != null && data.rivals_winner_coins != null)
       )
     ) {
       markScoresViewed("questions", ydayDate);
