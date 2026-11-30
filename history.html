@@ -1316,9 +1316,11 @@
           }
         
           if (state.mode === "wagers") {
-            const type = row.wager_type === "rivals"
-              ? "all rivals"
-              : String(row.wager_type || "").toLowerCase();
+            const type = {
+              rivals: "all rivals 🔮",
+              rivals_finance: "finance rivals 📈",
+              rivals_temps: "temps rivals 🌞"
+            }[row.wager_type] || String(row.wager_type || "").toLowerCase();
           
             const result = row.status !== "settled"
               ? "pending"
@@ -1526,7 +1528,6 @@
             coins: row.coins_earned_coins
           },
           {
-          {
             label: "Toughest Category",
             forecast: answer?.toughest_category,
             actual: actual?.toughest_category,
@@ -1566,7 +1567,9 @@
               if (value == null && actual && answer?.toughest_category != null && value === question.actual) return "Tie 🤝";
               return "—";
             }
-          
+            return formatInt(value);
+          };
+
           const tdForecast = document.createElement("td");
           tdForecast.textContent = formatQuestionValue(question.forecast);
           
@@ -1608,9 +1611,11 @@
         tdDate.textContent = formatDisplayDate(row, false);
     
         const tdType = document.createElement("td");
-        tdType.textContent = row.wager_type === "rivals"
-          ? "All"
-          : row.wager_type;
+        tdType.textContent = {
+          rivals: "All 🔮",
+          rivals_finance: "Finance 📈",
+          rivals_temps: "Temps 🌞"
+        }[row.wager_type] || row.wager_type;
     
         const tdWager = document.createElement("td");
         tdWager.textContent = formatInt(row.amount);
