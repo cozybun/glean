@@ -575,6 +575,39 @@
     }
     #rivals-daily-toast p, #rivals-wager-toast p { line-height: 1.5; }
 
+    #rivals-wager-categories {
+      display: flex;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    #rivals-wager-categories button {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #d9b7f5;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--brand-purple);
+      padding: 10px 4px;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #rivals-wager-categories button:hover { background: #f5f3ff; }
+
+    #rivals-wager-categories button.active {
+      background: var(--brand-purple);
+      color: #fff;
+    }
+
+    #rivals-wager-category-description {
+      font-size: 0.85rem;
+      color: var(--subtle);
+      margin: 8px 0 16px;
+    }
+    
     .rivals-wager-actions {
       display: flex;
       gap: 10px;
@@ -828,9 +861,31 @@
       <h3> Today's Rivals Wager 🪙</h3>
     
       <p> Feeling lucky today? </p>
-    
-      <p id="rivals-wager-limit"></p>
-    
+
+      <div id="rivals-wager-categories"
+           role="group" aria-label="Wager category">
+        <button type="button" class="active"
+                data-wager-type="rivals"
+                aria-pressed="true">
+          All 🔮
+        </button>
+        <button type="button"
+                data-wager-type="rivals_finance"
+                aria-pressed="false">
+          Finance 📈
+        </button>
+        <button type="button"
+                data-wager-type="rivals_temps"
+                aria-pressed="false">
+          Temps 🌞
+        </button>
+      </div>
+
+      <p id="rivals-wager-category-description">
+        Daily Temps + Finance + Questions
+      </p>
+
+      <p id="rivals-wager-limit"></p>    
       <label for="rivals-wager-amount"> My wager: </label>
       <input id="rivals-wager-amount"
              type="number" min="1" step="1">
@@ -1186,6 +1241,33 @@
           wagerToast.hidden = false;
         }
       });
+
+    let selectedWagerType = "rivals";
+    const wagerCategoryDescriptions = {
+      rivals: "Finance + Temps + Questions",
+      rivals_finance: "Finance only",
+      rivals_temps: "Daily Temps only"
+    };
+
+    const wagerCategoryButtons = document.querySelectorAll(
+      "#rivals-wager-categories button"
+    );
+
+    wagerCategoryButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        selectedWagerType = button.dataset.wagerType;
+
+        wagerCategoryButtons.forEach(btn => {
+          const active = btn === button;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-pressed", String(active));
+        });
+
+        document.getElementById(
+          "rivals-wager-category-description"
+        ).textContent = wagerCategoryDescriptions[selectedWagerType];
+      });
+    });
     
     document.getElementById("rivals-wager-skip")
       .addEventListener("click", () => {
@@ -1216,7 +1298,8 @@
         message.textContent = "Placing my wager... 🪙";
     
         const { error } = await client.rpc("place_rivals_wagers", {
-          p_amount: amount
+          p_amount: amount,
+          p_wager_type: selectedWagerType
         });
     
         if (error) {
@@ -1499,7 +1582,7 @@
         .select("id")
         .eq("user_id", user.id)
         .eq("date", wagerDate)
-        .eq("wager_type", "rivals")
+        .in("wager_type", ["rivals", "rivals_finance", "rivals_temps"])
         .maybeSingle();
       
       if (wagerError) {
@@ -1562,7 +1645,22 @@
         }
         const snakeId = "00000000-0000-0000-0000-000000000001";
         const wolfId = "00000000-0000-0000-0000-000000000002";
-        
+
+        const { data: wager, error: wagerError } = await client
+          .from("wagers")
+          .select("wager_type,amount,status,outcome,coins_change")
+          .eq("user_id", user.id)
+          .eq("date", scoredDate)
+          .in("wager_type", ["rivals", "rivals_finance", "rivals_temps"])
+          .maybeSingle();
+
+        if (wagerError) {
+          console.warn("Could not load wager result:", wagerError.message);
+          return;
+        }
+
+        if (wager?.status === "pending") return;
+      
         const fmt = value => {
           const n = Number(value) || 0;
           return `${n > 0 ? "+" : ""}${n.toLocaleString()}`;
@@ -1685,6 +1783,53 @@
           localBanter = lines[Math.floor(Math.random() * lines.length)];
           localStorage.setItem(banterKey, localBanter);
         }
+
+        const wagerCategoryLabels = {
+          rivals: "All 🔮",
+          rivals_finance: "Finance 📈",
+          rivals_temps: "Temps 🌞"
+        };
+
+        let wagerHtml = "";
+
+        if (wager?.status === "settled") {
+          const wagerResult = {
+            win: "Won",
+            loss: "Lost",
+            mixed: "Mixed"
+          }[wager.outcome];
+
+          const wagerColor = {
+            win: "var(--brand-green)",
+            loss: "var(--brand-red)",
+            mixed: "var(--brand-purple)"
+          }[wager.outcome];
+
+          wagerHtml = `
+            <div style="
+              margin-top: 12px;
+              padding: 12px;
+              border: 1px solid #d9b7f5;
+              border-radius: 12px;
+              text-align: center;
+            ">
+              <div style="font-weight: 700;">
+                ${wagerCategoryLabels[wager.wager_type]} Wager
+              </div>
+              <div style="font-size: 0.85rem; margin-top: 4px;">
+                Wagered: ${Number(wager.amount).toLocaleString()} 🪙
+              </div>
+              <div style="
+                color: ${wagerColor};
+                font-size: 1.2rem;
+                font-weight: 700;
+                margin-top: 6px;
+              ">
+                ${wagerResult}: ${fmt(wager.coins_change)} 🪙
+              </div>
+            </div>
+          `;
+        }
       
         document.getElementById("rivals-daily-results").innerHTML = `
           <table style="width:100%; font-size:0.8rem; text-align:center; border-spacing:4px 10px;">
@@ -1712,7 +1857,8 @@
             <div style="font-size: 1.8rem;">${result.icon}</div>
             <div>${result.title}</div>
           </div>
-        
+
+          ${wagerHtml}
           <p style="
             margin: 14px 0 4px;
             font-size: 0.9rem;
