@@ -254,6 +254,31 @@
       color: white;
     }
 
+    #daily-share-btn,
+    #daily-retry-btn {
+      display: block;
+      margin: 1.5rem auto;
+      padding: 0.75rem 1.4rem;
+      background: var(--brand-green);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    #daily-share-btn:hover,
+    #daily-retry-btn:hover {
+      background: var(--dark-green);
+    }
+
+    #daily-retry-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
     #daily-date {
       text-align: center;
       font-size: 1.3rem;
@@ -453,6 +478,75 @@
 
     results.append(timeResult, mistakesResult);
     message.after(results);
+    document.getElementById("daily-share-btn")?.remove();
+
+    const shareButton = document.createElement("button");
+    shareButton.id = "daily-share-btn";
+    shareButton.type = "button";
+    shareButton.textContent = "Share Results 📋";
+
+    const shareDate = new Date(
+      result.date + "T12:00:00"
+    ).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+
+    const shareText = [
+      `Daily Set 🃏 | ${shareDate}`,
+      `Sets found: ${result.sets} ✅`,
+      `Completion time: ${formattedTime} ⏳`,
+      `Mistakes: ${result.mistakes} ❌`,
+      "gleangame.com"
+    ].join("\n");
+
+    shareButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        shareButton.textContent = "Copied! ✅";
+
+        setTimeout(() => {
+          shareButton.textContent = "Share Results";
+        }, 2000);
+      } catch (error) {
+        window.prompt("Copy Daily Set results:", shareText);
+      }
+    });
+    results.after(shareButton);
+  }
+
+  async function submitDailyResult(result) {
+    const message = document.getElementById("set-message");
+
+    document.getElementById("daily-retry-btn")?.remove();
+
+    message.textContent = "Saving Daily Set... ⏳";
+    message.style.color = "var(--brand-purple)";
+
+    const savedResult = await saveDailySet(result);
+
+    if (savedResult) {
+      console.log("Saved Daily Set result:", savedResult);
+      showDailyResult(savedResult);
+      return;
+    }
+
+    message.textContent = "Daily Set completed, but saving failed. 😢";
+    message.style.color = "var(--brand-red)";
+
+    const retryButton = document.createElement("button");
+    retryButton.id = "daily-retry-btn";
+    retryButton.type = "button";
+    retryButton.textContent = "Retry Save 🔄";
+
+    retryButton.addEventListener("click", () => {
+      retryButton.disabled = true;
+      submitDailyResult(result);
+    });
+
+    const results = document.getElementById("set-results");
+    (results || message).after(retryButton);
   }
 
   async function loadDailySet() {
@@ -993,21 +1087,10 @@
               mistakes: setMistakes
             };
             console.log("Daily Set result:", dailyResult);
-
-            saveDailySet(dailyResult).then(savedResult => {
-              if (savedResult) {
-                console.log("Saved Daily Set result:", savedResult);
-                showDailyResult(savedResult);
-              } else {
-                message.textContent =
-                  "Daily Set completed, but saving failed 😢";
-                message.style.color = "var(--brand-red)";
-              }
-            });
+            submitDailyResult(dailyResult);
           }
           
-          message.innerHTML = `<strong> No more Sets remain! 🎉 I won the game! 🥳 </strong>`;
-          
+          if (!isDaily) { message.innerHTML = `<strong> No more Sets remain! 🎉 I won the game! 🥳 </strong>`; }
           const timeResult = document.createElement("p");
           timeResult.textContent = `Completion time: ${formattedTime} ⏱️`;
           timeResult.style.textAlign = "center";
