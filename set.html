@@ -460,7 +460,15 @@
 
     return Number(`${year}${month}${day}`);
   }
-  console.log("Daily Set seed:", getDailySeed());
+  const isDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
+  const dailySeed = getDailySeed();
+
+  const gameRandom = isDaily
+    ? createSeededRandom(dailySeed)
+    : Math.random;
+
+  console.log("Game mode:", isDaily ? "Daily Set" : "Pet Set");
+  console.log("Daily Set seed:", dailySeed);
 
   function createSeededRandom(seed) {
     let state = seed >>> 0;
