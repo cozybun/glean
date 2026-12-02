@@ -446,6 +446,22 @@
   }  
   console.log("Set deck size:", deck.length);
 
+  function getDailySeed() {
+    const date = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(new Date());
+
+    const year = date.find(part => part.type === "year").value;
+    const month = date.find(part => part.type === "month").value;
+    const day = date.find(part => part.type === "day").value;
+
+    return Number(`${year}${month}${day}`);
+  }
+  console.log("Daily Set seed:", getDailySeed());
+
   function createSeededRandom(seed) {
     let state = seed >>> 0;
 
@@ -467,19 +483,6 @@
 
     return cards;
   }
-  const testDeckA = shuffleDeck([...deck], createSeededRandom(20261201));
-  const testDeckB = shuffleDeck([...deck], createSeededRandom(20261201));
-  const testDeckC = shuffleDeck([...deck], createSeededRandom(20261202));
-
-  console.log(
-    "Same seed, same deck:",
-    JSON.stringify(testDeckA) === JSON.stringify(testDeckB)
-  );
-
-  console.log(
-    "Different seed, different deck:",
-    JSON.stringify(testDeckA) !== JSON.stringify(testDeckC)
-  );
   shuffleDeck(deck);
   deck.splice(36);   
   
