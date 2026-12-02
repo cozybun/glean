@@ -25,6 +25,7 @@
 
     canvas {
       display: block;
+      touch-action: none;
     }
   </style>
 </head>
@@ -92,7 +93,7 @@
     createPart(furColor, 0, 0.85, -0.35, 1.05, 0.8, 1.35);
 
     // Head
-    createPart(furColor, 0, 1.4, 0.65, 0.72, 0.7, 0.65);
+    const head = createPart(furColor, 0, 1.4, 0.65, 0.72, 0.7, 0.65);
 
     // Upright ears
     const leftEar = createPart(
@@ -129,6 +130,33 @@
     createPart(furColor, -0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
     createPart(furColor, 0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
 
+    // Petting detection
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();    
+    let lastPetTime = 0;
+    
+    renderer.domElement.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch" && event.buttons === 0) return;
+    
+      const rect = renderer.domElement.getBoundingClientRect();
+    
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    
+      raycaster.setFromCamera(pointer, camera);
+    
+      const hits = raycaster.intersectObject(head);
+    
+      if (hits.length > 0) {
+        const now = performance.now();
+    
+        if (now - lastPetTime > 200) {
+          lastPetTime = now;
+          console.log("I'm petting the bun! 🐰💕");
+        }
+      }
+    });
+    
     // Responsive sizing
     window.addEventListener("resize", () => {
       camera.aspect = container.clientWidth / container.clientHeight;
