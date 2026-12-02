@@ -156,9 +156,10 @@
       color: white;
       border: none;
       border-radius: 10px;
-      font-weight: 800;
       cursor: pointer;
       font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
     }
     
     #set-rules-btn:hover,
@@ -281,7 +282,7 @@
 
     #daily-date {
       text-align: center;
-      font-size: 1.3rem;
+      font-size: 1.5rem;
       font-weight: 600;
       margin: 0.5rem 0;
     }
@@ -483,7 +484,7 @@
     const shareButton = document.createElement("button");
     shareButton.id = "daily-share-btn";
     shareButton.type = "button";
-    shareButton.textContent = "Share Results 📋";
+    shareButton.textContent = "Share";
 
     const shareDate = new Date(
       result.date + "T12:00:00"
@@ -754,7 +755,7 @@
       Number(year), Number(month) - 1, Number(day)
     ).toLocaleDateString("en-GB", {
       day: "numeric",
-      month: "long",
+      month: "short",
       year: "numeric"
     });
 
