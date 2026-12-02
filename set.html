@@ -256,7 +256,7 @@
 
     #daily-date {
       text-align: center;
-      font-size: 1rem;
+      font-size: 1.3rem;
       font-weight: 600;
       margin: 0.5rem 0;
     }
@@ -417,7 +417,6 @@
   let setMistakes = 0;
   const SUPABASE_URL = "https://ckyqknlxmjqlkqnxhgef.supabase.co";
   const SUPABASE_PUB_KEY = "sb_publishable_lQ27fzzwJf27dUWPEW8UQA_NTY7naO6";
-  
   let client = null;
   
   try {
@@ -429,6 +428,66 @@
     console.warn("Supabase unavailable:", error.message);
   }
 
+  async function loadDailySet() {
+    if (!supabaseClient) return null;
+
+    try {
+      const { data: { session }, error: authError } =
+        await supabaseClient.auth.getSession();
+
+      if (authError) throw authError;
+
+      if (!session) {
+        const key = `glean_daily_set_${dailyDate}`;
+        const saved = localStorage.getItem(key);
+
+        return saved ? JSON.parse(saved) : null;
+      }
+
+      const { data, error } = await supabaseClient
+        .from("daily_set")
+        .select("date, sets_found, seconds, mistakes")
+        .eq("user_id", session.user.id)
+        .eq("date", dailyDate)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) return null;
+
+      return {
+        date: data.date,
+        sets: data.sets_found,
+        seconds: data.seconds,
+        mistakes: data.mistakes
+      };
+
+    } catch (error) {
+      console.warn("Daily Set load failed:", error);
+      throw error;
+    }
+  }
+
+  function saveGuestDailySet(result) {
+    const key = `glean_daily_set_${result.date}`;
+
+    try {
+      const existing = localStorage.getItem(key);
+
+      if (existing) {
+        return JSON.parse(existing);
+      }
+
+      localStorage.setItem(key, JSON.stringify(result));
+
+      return result;
+
+    } catch (error) {
+      console.warn("Guest Daily Set save failed:", error);
+      return null;
+    }
+  }
+
   async function saveDailySet(result) {
     if (!client) return null;
 
@@ -437,7 +496,7 @@
         await client.auth.getSession();
 
       if (authError) throw authError;
-      if (!session) return null;
+      if (!session) return saveGuestDailySet(result);
 
       const { error } = await supabaseClient
         .from("daily_set")
@@ -577,6 +636,19 @@
   }
   console.log("Game mode:", isDaily ? "Daily Set" : "Pet Set");
   console.log("Daily Set seed:", dailySeed);
+  if (isDaily) {
+    loadDailySet()
+      .then(result => {
+        if (result) {
+          console.log("Daily Set already completed:", result);
+        } else {
+          console.log("Daily Set not yet completed");
+        }
+      })
+      .catch(error => {
+        console.error("Unable to check Daily Set completion:", error);
+      });
+  }
 
   function createSeededRandom(seed) {
     let state = seed >>> 0;
@@ -878,6 +950,12 @@
               mistakes: setMistakes
             };
             console.log("Daily Set result:", dailyResult);
+
+            saveDailySet(dailyResult).then(savedResult => {
+              if (savedResult) {
+                console.log("Saved Daily Set result:", savedResult);
+              }
+            });
           }
           
           message.innerHTML = `<strong> No more Sets remain! 🎉 I won the game! 🥳 </strong>`;
