@@ -226,6 +226,41 @@
       pointer-events: none;
     }
 
+    #set-modes {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      margin: 1rem 0;
+    }
+    
+    #set-modes a {
+      padding: 0.6rem 1rem;
+      border: 2px solid #d9b7f5;
+      border-radius: 12px;
+      background: #faf5ff;
+      color: #7e22ce;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+    
+    #set-modes a:hover {
+      background: var(--dark-purple);
+    }
+    
+    #set-modes a.active {
+      background: var(--brand-purple);
+      border-color: var(--brand-purple);
+      color: white;
+    }
+
+    #daily-date {
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0.5rem 0;
+    }
+    
     @media (max-width: 540px) {
       .music-wrap {
         left: 0;
@@ -276,6 +311,11 @@
   <main>
     <a href="home.html" class="set-home-btn"> Go to Home </a>
     <h1> Set 🃏 </h1>
+    <div id="set-modes">
+      <a href="set.html?mode=daily" id="daily-mode"> Daily Set 📅 </a>
+      <a href="set.html" id="pet-mode"> Pet Set 🐾 </a>
+    </div>
+    <p id="daily-date" hidden></p>
     <button id="set-rules-btn" type="button">
       How to Play 🃏
     </button>
@@ -414,6 +454,7 @@
 
   async function saveSetMistakesPB(mistakes) {
     if (!client) return null;
+    if (isDaily) return null;
   
     try {
       const { data: { session }, error: sessionError } =
@@ -467,6 +508,29 @@
     ? createSeededRandom(dailySeed)
     : Math.random;
 
+  const activeMode = document.getElementById(
+    isDaily ? "daily-mode" : "pet-mode"
+  );
+
+  activeMode.classList.add("active");
+  activeMode.setAttribute("aria-current", "page");
+  if (isDaily) {
+    const dateString = String(dailySeed);
+    const year = dateString.slice(0, 4);
+    const month = dateString.slice(4, 6);
+    const day = dateString.slice(6, 8);
+    const dateLabel = document.getElementById("daily-date");
+
+    dateLabel.textContent = new Date(
+      Number(year), Number(month) - 1, Number(day)
+    ).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+
+    dateLabel.hidden = false;
+  }
   console.log("Game mode:", isDaily ? "Daily Set" : "Pet Set");
   console.log("Daily Set seed:", dailySeed);
 
@@ -762,6 +826,15 @@
           const minutes = Math.floor(elapsedSeconds / 60);
           const seconds = elapsedSeconds % 60;
           const formattedTime = `${minutes}:${String(seconds).padStart(2, "0")}`;
+          if (isDaily) {
+            const dailyResult = {
+              date: dailySeed,
+              sets: setsFound,
+              seconds: elapsedSeconds,
+              mistakes: setMistakes
+            };
+            console.log("Daily Set result:", dailyResult);
+          }
           
           message.innerHTML = `<strong> No more Sets remain! 🎉 I won the game! 🥳 </strong>`;
           
@@ -785,6 +858,7 @@
           mistakesColumn.append(mistakesResult);
           
           saveSetPB(elapsedSeconds).then(bestSeconds => {
+            if (isDaily) return null;
             if (bestSeconds === null) return;
           
             const bestMinutes = Math.floor(bestSeconds / 60);
