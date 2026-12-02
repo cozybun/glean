@@ -454,7 +454,8 @@
   
     return cards;
   }  
-  shuffleDeck(deck);    
+  shuffleDeck(deck);
+  deck.splice(36);   
   
   function boardHasSet(board) {
     for (let i = 0; i < board.length - 2; i++) {
@@ -483,7 +484,9 @@
     startingCards = deck.slice(0, 12);
   }
   
-  deck.splice(0, 12);  // remove the 12 dealt cards from deck  
+  deck.splice(0, 12);  // remove the 12 dealt cards from deck
+  console.log("Playable deck size:", startingCards.length + deck.length);
+  console.log("Remaining deck size:", deck.length);
   console.log("Starting board has a Set:", boardHasSet(startingCards));
   
   cards.forEach((card, index) => {
