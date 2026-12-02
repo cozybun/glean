@@ -429,11 +429,11 @@
   }
 
   async function loadDailySet() {
-    if (!supabaseClient) return null;
+    if (!client) return null;
 
     try {
       const { data: { session }, error: authError } =
-        await supabaseClient.auth.getSession();
+        await client.auth.getSession();
 
       if (authError) throw authError;
 
@@ -444,7 +444,7 @@
         return saved ? JSON.parse(saved) : null;
       }
 
-      const { data, error } = await supabaseClient
+      const { data, error } = await client
         .from("daily_set")
         .select("date, sets_found, seconds, mistakes")
         .eq("user_id", session.user.id)
@@ -498,7 +498,7 @@
       if (authError) throw authError;
       if (!session) return saveGuestDailySet(result);
 
-      const { error } = await supabaseClient
+      const { error } = await client
         .from("daily_set")
         .upsert({
           user_id: session.user.id,
@@ -513,7 +513,7 @@
 
       if (error) throw error;
 
-      const { data, error: readError } = await supabaseClient
+      const { data, error: readError } = await client
         .from("daily_set")
         .select("*")
         .eq("user_id", session.user.id)
@@ -531,6 +531,7 @@
   }
   async function saveSetPB(elapsedSeconds) {
     if (!client) return null;
+    if (isDaily) return null;
   
     try {
       const { data: { session }, error: sessionError } =
