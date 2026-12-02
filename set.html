@@ -428,8 +428,35 @@
     console.warn("Supabase unavailable:", error.message);
   }
 
+  function showDailyResult(result) {
+    cards.forEach(card => card.disabled = true);
+    document.getElementById("set-board").style.display = "none";
+    document.getElementById("set-count").textContent = `Sets found: ${result.sets}`;
+
+    const message = document.getElementById("set-message");
+    message.textContent = "Daily Set completed! 🎉";
+    message.style.color = "var(--brand-green)";
+
+    const minutes = Math.floor(result.seconds / 60);
+    const seconds = result.seconds % 60;
+    const formattedTime =`${minutes}:${String(seconds).padStart(2, "0")}`;
+
+    document.getElementById("set-results")?.remove();
+    const results = document.createElement("div");
+    results.id = "set-results";
+
+    const timeResult = document.createElement("p");
+    timeResult.textContent = `Completion time: ${formattedTime} ⏱️`;
+
+    const mistakesResult = document.createElement("p");
+    mistakesResult.textContent = `Mistakes: ${result.mistakes} ❌`;
+
+    results.append(timeResult, mistakesResult);
+    message.after(results);
+  }
+
   async function loadDailySet() {
-    if (!client) return null;
+    if (!client) throw new Error("Supabase unavailable");
 
     try {
       const { data: { session }, error: authError } =
@@ -510,7 +537,6 @@
           onConflict: "user_id,date",
           ignoreDuplicates: true
         });
-
       if (error) throw error;
 
       const { data, error: readError } = await client
@@ -519,10 +545,14 @@
         .eq("user_id", session.user.id)
         .eq("date", result.date)
         .single();
-
       if (readError) throw readError;
-
-      return data;
+      
+      return {
+        date: data.date,
+        sets: data.sets_found,
+        seconds: data.seconds,
+        mistakes: data.mistakes
+      };
 
     } catch (error) {
       console.warn("Daily Set save failed:", error);
@@ -618,6 +648,7 @@
 
   activeMode.classList.add("active");
   activeMode.setAttribute("aria-current", "page");
+
   if (isDaily) {
     const dateString = String(dailySeed);
     const year = dateString.slice(0, 4);
@@ -635,19 +666,30 @@
 
     dateLabel.hidden = false;
   }
+
   console.log("Game mode:", isDaily ? "Daily Set" : "Pet Set");
   console.log("Daily Set seed:", dailySeed);
+
   if (isDaily) {
+    cards.forEach(card => card.disabled = true);
+
+    const message = document.getElementById("set-message");
+    message.textContent = "Checking Daily Set... ⏳";
+
     loadDailySet()
       .then(result => {
         if (result) {
           console.log("Daily Set already completed:", result);
+          showDailyResult(result);
         } else {
+          cards.forEach(card => card.disabled = false);
+          message.textContent = "Select 3 cards to find a Set! 🃏";
           console.log("Daily Set not yet completed");
         }
       })
       .catch(error => {
         console.error("Unable to check Daily Set completion:", error);
+        message.textContent = "Unable to load Daily Set. Please refresh.";
       });
   }
 
@@ -955,6 +997,11 @@
             saveDailySet(dailyResult).then(savedResult => {
               if (savedResult) {
                 console.log("Saved Daily Set result:", savedResult);
+                showDailyResult(savedResult);
+              } else {
+                message.textContent =
+                  "Daily Set completed, but saving failed 😢";
+                message.style.color = "var(--brand-red)";
               }
             });
           }
