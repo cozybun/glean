@@ -302,8 +302,9 @@
       </p>
     
       <p>
+        Each game uses 36 unique cards. <br>
         New cards replace completed Sets. <br>
-        Find all possible Sets to win. <br>
+        Find Sets until no more remain to win. <br>
         Time & mistakes are tracked. Have fun! 😊
       </p>
     
@@ -445,15 +446,15 @@
   }  
   console.log("Set deck size:", deck.length);
     
-  function shuffleDeck(cards) {
+  function shuffleDeck(cards, random = Math.random) {
     for (let i = cards.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-  
+      const j = Math.floor(random() * (i + 1));
+
       [cards[i], cards[j]] = [cards[j], cards[i]];
     }
-  
+
     return cards;
-  }  
+  }
   shuffleDeck(deck);
   deck.splice(36);   
   
