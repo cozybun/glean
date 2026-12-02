@@ -981,7 +981,6 @@
           mistakesColumn.append(mistakesResult);
           
           saveSetPB(elapsedSeconds).then(bestSeconds => {
-            if (isDaily) return null;
             if (bestSeconds === null) return;
           
             const bestMinutes = Math.floor(bestSeconds / 60);
