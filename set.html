@@ -429,6 +429,47 @@
     console.warn("Supabase unavailable:", error.message);
   }
 
+  async function saveDailySet(result) {
+    if (!client) return null;
+
+    try {
+      const { data: { session }, error: authError } =
+        await client.auth.getSession();
+
+      if (authError) throw authError;
+      if (!session) return null;
+
+      const { error } = await supabaseClient
+        .from("daily_set")
+        .upsert({
+          user_id: session.user.id,
+          date: result.date,
+          sets_found: result.sets,
+          seconds: result.seconds,
+          mistakes: result.mistakes
+        }, {
+          onConflict: "user_id,date",
+          ignoreDuplicates: true
+        });
+
+      if (error) throw error;
+
+      const { data, error: readError } = await supabaseClient
+        .from("daily_set")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .eq("date", result.date)
+        .single();
+
+      if (readError) throw readError;
+
+      return data;
+
+    } catch (error) {
+      console.warn("Daily Set save failed:", error);
+      return null;
+    }
+  }
   async function saveSetPB(elapsedSeconds) {
     if (!client) return null;
   
@@ -503,6 +544,9 @@
   }
   const isDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
   const dailySeed = getDailySeed();
+  const seedString = String(dailySeed);
+  const dailyDate = `${seedString.slice(0, 4)}-${seedString.slice(4, 6)}-${seedString.slice(6, 8)}`;
+  console.log("Daily Set date:", dailyDate);
 
   const gameRandom = isDaily
     ? createSeededRandom(dailySeed)
@@ -828,7 +872,7 @@
           const formattedTime = `${minutes}:${String(seconds).padStart(2, "0")}`;
           if (isDaily) {
             const dailyResult = {
-              date: dailySeed,
+              date: dailyDate,
               sets: setsFound,
               seconds: elapsedSeconds,
               mistakes: setMistakes
