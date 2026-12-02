@@ -338,7 +338,7 @@
     <h1> Set 🃏 </h1>
     <div id="set-modes">
       <a href="set.html?mode=daily" id="daily-mode"> Daily Set 📅 </a>
-      <a href="set.html" id="pet-mode"> Pet Set 🐾 </a>
+      <a href="set.html?mode=pet" id="pet-mode"> Pet Set 🐾 </a>
     </div>
     <p id="daily-date" hidden></p>
     <button id="set-rules-btn" type="button">
@@ -726,7 +726,7 @@
 
     return Number(`${year}${month}${day}`);
   }
-  const isDaily = new URLSearchParams(window.location.search).get("mode") === "daily";
+  const isDaily = new URLSearchParams(window.location.search).get("mode") !== "pet";
   const dailySeed = getDailySeed();
   const seedString = String(dailySeed);
   const dailyDate = `${seedString.slice(0, 4)}-${seedString.slice(4, 6)}-${seedString.slice(6, 8)}`;
