@@ -142,6 +142,7 @@
     
     // Load realistic Bun
     let realisticBun = null;
+    let realisticBunBaseScale = null;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -155,6 +156,7 @@
         const scale = 3 / Math.max(size.x, size.y, size.z);
     
         realisticBun.scale.multiplyScalar(scale);
+        realisticBunBaseScale = realisticBun.scale.clone();
     
         // Center Bun and place paws at ground level
         box.setFromObject(realisticBun);
@@ -272,6 +274,16 @@
       const noseSpeed = isBeingPetted ? 2 : 5;
       const noseTwitch = Math.sin(time * noseSpeed) * 0.01;
       nose.position.y = 1.28 + noseTwitch;
+      // Realistic Bun breathing
+      if (realisticBun && realisticBunBaseScale) {
+        const breathing = Math.sin(time * 2) * 0.008;
+      
+        realisticBun.scale.set(
+          realisticBunBaseScale.x * (1 + breathing),
+          realisticBunBaseScale.y * (1 + breathing),
+          realisticBunBaseScale.z * (1 + breathing)
+        );
+      }
       renderer.render(scene, camera);
     }
 
