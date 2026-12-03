@@ -139,14 +139,15 @@
     // Front paws
     createPart(furColor, -0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
     createPart(furColor, 0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
-
-    // Load realistic Bun
-    const loader = new GLTFLoader();
     
+    // Load realistic Bun
+    let realisticBun = null;
+    const loader = new GLTFLoader();
+        
     loader.load(
       "./bun.glb",
       (gltf) => {
-        const realisticBun = gltf.scene;
+        realisticBun = gltf.scene;
     
         // Normalize model size
         const box = new THREE.Box3().setFromObject(realisticBun);
@@ -170,6 +171,18 @@
     
         console.log("Realistic Bun successfully loaded! 🐰");
         console.log("Available animations:", gltf.animations);
+        realisticBun.traverse((part) => {
+        if (part.isMesh) {
+          console.log("Bun mesh:", {
+            name: part.name,
+            vertices: part.geometry.attributes.position.count,
+            skinned: !!part.isSkinnedMesh,
+            morphTargets: Object.keys(
+              part.morphTargetDictionary || {}
+            )
+          });
+        }
+      });
       },
       undefined,
       (error) => {
@@ -192,7 +205,10 @@
     
       raycaster.setFromCamera(pointer, camera);
     
-      const hits = raycaster.intersectObject(head);    
+      const hits = raycaster.intersectObject(
+        realisticBun || head,
+        true
+      );   
       if (hits.length > 0) {
         const now = performance.now();
     
