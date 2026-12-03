@@ -124,7 +124,7 @@
     const rightEye = createPart(0x302525, 0.43, 1.55, 1.13, 0.10, 0.12, 0.08);
 
     // Nose
-    createPart(0xd99a9e, 0, 1.28, 1.29, 0.12, 0.08, 0.07);
+    const nose = createPart(0xd99a9e, 0, 1.28, 1.29, 0.12, 0.08, 0.07);
 
     // Front paws
     createPart(furColor, -0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
@@ -174,8 +174,8 @@
       const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 2000;    
       const targetEyeScale = isBeingPetted ? 0.015 : 0.12;
     
-      leftEye.scale.y = THREE.MathUtils.lerp(leftEye.scale.y, targetEyeScale, 0.03);
-      rightEye.scale.y = THREE.MathUtils.lerp(rightEye.scale.y, targetEyeScale, 0.03);
+      leftEye.scale.y = THREE.MathUtils.lerp(leftEye.scale.y, targetEyeScale, 0.01);
+      rightEye.scale.y = THREE.MathUtils.lerp(rightEye.scale.y, targetEyeScale, 0.01);
       
       // Gentle breathing
       const time = performance.now() / 1000;
@@ -204,6 +204,11 @@
       // Keep inner ears aligned
       leftInner.rotation.z = leftEar.rotation.z;
       rightInner.rotation.z = rightEar.rotation.z;
+
+      // Nose wiggles
+      const noseSpeed = isBeingPetted ? 2 : 5;
+      const noseTwitch = Math.sin(time * noseSpeed) * 0.01;
+      nose.position.y = 1.28 + noseTwitch;
       renderer.render(scene, camera);
     }
 
