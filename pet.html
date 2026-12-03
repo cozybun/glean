@@ -34,8 +34,18 @@
   <h1> Pet Bun 🐰 </h1>
   <div id="pet-scene"></div>
 
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
   <script type="module">
-    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     const container = document.getElementById("pet-scene");
 
     // Scene
@@ -129,6 +139,43 @@
     // Front paws
     createPart(furColor, -0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
     createPart(furColor, 0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
+
+    // Load realistic Bun
+    const loader = new GLTFLoader();
+    
+    loader.load(
+      "./bun.glb",
+      (gltf) => {
+        const realisticBun = gltf.scene;
+    
+        // Normalize model size
+        const box = new THREE.Box3().setFromObject(realisticBun);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = 3 / Math.max(size.x, size.y, size.z);
+    
+        realisticBun.scale.multiplyScalar(scale);
+    
+        // Center Bun and place paws at ground level
+        box.setFromObject(realisticBun);
+        const center = box.getCenter(new THREE.Vector3());
+    
+        realisticBun.position.x -= center.x;
+        realisticBun.position.y -= box.min.y;
+        realisticBun.position.z -= center.z;
+    
+        scene.add(realisticBun);
+    
+        // Hide Potato Bun
+        bun.visible = false;
+    
+        console.log("Realistic Bun successfully loaded! 🐰");
+        console.log("Available animations:", gltf.animations);
+      },
+      undefined,
+      (error) => {
+        console.error("Unable to load realistic Bun:", error);
+      }
+    );
 
     // Petting detection
     const raycaster = new THREE.Raycaster();
