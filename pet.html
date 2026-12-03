@@ -136,6 +136,7 @@
     let lastPetTime = 0;
     
     renderer.domElement.addEventListener("pointermove", (event) => {
+      console.log("Pointer detected!");
       if (event.pointerType === "touch" && event.buttons === 0) return;
     
       const rect = renderer.domElement.getBoundingClientRect();
@@ -146,6 +147,7 @@
       raycaster.setFromCamera(pointer, camera);
     
       const hits = raycaster.intersectObject(head);
+      console.log("Head hits:", hits.length);
     
       if (hits.length > 0) {
         const now = performance.now();
