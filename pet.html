@@ -143,6 +143,7 @@
     // Load realistic Bun
     let realisticBun = null;
     let realisticBunBaseScale = null;
+    let realisticBunBaseRotation = null;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -157,6 +158,7 @@
     
         realisticBun.scale.multiplyScalar(scale);
         realisticBunBaseScale = realisticBun.scale.clone();
+        realisticBunBaseRotation = realisticBun.rotation.clone();
     
         // Center Bun and place paws at ground level
         box.setFromObject(realisticBun);
@@ -282,6 +284,16 @@
           realisticBunBaseScale.x * (1 + breathing),
           realisticBunBaseScale.y * (1 + breathing),
           realisticBunBaseScale.z * (1 + breathing)
+        );
+      }
+      // Realistic Bun petting reaction
+      if (realisticBun && realisticBunBaseRotation) {
+        const lean = isBeingPetted ? 0.02 : 0;
+      
+        realisticBun.rotation.x = THREE.MathUtils.lerp(
+          realisticBun.rotation.x,
+          realisticBunBaseRotation.x + lean,
+          0.025
         );
       }
       renderer.render(scene, camera);
