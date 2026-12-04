@@ -153,6 +153,8 @@
     let noseFrequency = 3;
     let eyeVertices = [];
     let eyeCloseAmount = 0;
+    let eyelids = [];
+    let eyelidLastTime = performance.now();
     const loader = new GLTFLoader();
         
     loader.load(
@@ -291,8 +293,12 @@
             );
             
             eyelid.scale.set(0.003, 0.009, 0.014);
-          
             part.add(eyelid);
+            eyelids.push({
+              mesh: eyelid,
+              closedY: eyelid.position.y
+            });            
+            eyelid.visible = false;
           }
           
           console.log("Eye vertices identified:", eyeVertices.length);
@@ -563,6 +569,34 @@
         }
       
         positions.needsUpdate = true;
+      }
+      
+      // Artificial sleepy eyelid animation
+      const eyelidNow = performance.now();
+      const eyelidDelta = Math.min(
+        (eyelidNow - eyelidLastTime) / 1000,
+        0.1
+      );
+      
+      eyelidLastTime = eyelidNow;
+      
+      const eyelidTarget = isBeingPetted ? 1 : 0;
+      
+      eyeCloseAmount = THREE.MathUtils.lerp(
+        eyeCloseAmount,
+        eyelidTarget,
+        1 - Math.exp(-0.65 * eyelidDelta)
+      );
+      
+      for (const lid of eyelids) {
+        lid.mesh.visible = eyeCloseAmount > 0.02;
+      
+        lid.mesh.scale.y = 0.009 * Math.max(
+          eyeCloseAmount, 0.02
+        );
+      
+        lid.mesh.position.y =
+          lid.closedY + 0.009 * (1 - eyeCloseAmount);
       }
       renderer.render(scene, camera);
     }
