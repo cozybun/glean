@@ -351,24 +351,20 @@
     </div>
     <p id="daily-date" hidden></p>
     <button id="set-rules-btn" type="button">
-      How to Play 🃏
+      How to Play
     </button>
     
     <dialog id="set-rules-toast" aria-labelledby="set-rules-title">
-      <h3 id="set-rules-title"> How to Play 🃏 </h3>
+      <h3 id="set-rules-title"> How to Play </h3>
     
-      <p> Each card has 4 features: </p>
-    
+      <p> Each card has 4 features: </p>    
       <p>
         <strong> Animal: </strong> Bun, Snake, or Wolf <br>
         <strong> Color: </strong> Red, Green, or Blue <br>
         <strong> Shading: </strong> Solid, Striped, or Outline <br>
         <strong> Number: </strong> 1, 2, or 3
-      </p>
-    
-      <p>
-        Select 3 cards. <strong> For each feature, </strong> all 3 cards must be either <strong> all the same </strong> or <strong> all different. </strong>
-      </p>
+      </p>    
+      <p> Select 3 cards. <strong> For each feature, </strong> all 3 cards must be either <strong> all the same </strong> or <strong> all different. </strong> </p>
     
       <div id="set-rules-example"></div>    
       <p>
@@ -376,7 +372,7 @@
       </p>
     
       <p>
-        Each game uses 36 unique cards. <br>
+        Each game uses 42 unique cards. <br>
         New cards replace completed Sets. <br>
         Find Sets until no more remain to win. <br>
         Time & mistakes are tracked. Have fun! 😊
@@ -927,7 +923,7 @@
     return cards;
   }
   shuffleDeck(deck, gameRandom);
-  deck.splice(36);
+  deck.splice(42);
   
   function boardHasSet(board) {
     for (let i = 0; i < board.length - 2; i++) {
