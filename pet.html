@@ -147,6 +147,9 @@
     let earMesh = null;
     let earVertices = [];
     let earRelaxAmount = 0;
+    let noseVertices = [];
+    let nosePhase = 0;
+    let noseFrequency = 5;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -196,7 +199,35 @@
               });
             }
           }
-        
+
+          // Prepare nose deformation
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i);
+            const y = positions.getY(i);
+            const z = positions.getZ(i);
+          
+            const dx = (x + 0.0016) / 0.017;
+            const dy = (y - 0.289) / 0.017;
+            const dz = (z - 0.182) / 0.015;
+          
+            const distance = Math.sqrt(
+              dx * dx + dy * dy + dz * dz
+            );
+          
+            if (distance < 1) {
+              const weight = 1 - THREE.MathUtils.smoothstep(
+                distance, 0, 1
+              );
+          
+              noseVertices.push({
+                index: i,
+                originalY: y,
+                originalZ: z,
+                weight: weight
+              });
+            }
+          }          
+          console.log("Nose vertices identified:", noseVertices.length);          
           console.log("Ear vertices identified:", earVertices.length);
         });
     
@@ -271,11 +302,9 @@
           hits[0].point.clone()
         );
     
-        console.log("Bun anatomy:", {
-          x: point.x.toFixed(4),
-          y: point.y.toFixed(4),
-          z: point.z.toFixed(4)
-        });
+      console.log(
+        `Bun anatomy: x=${point.x.toFixed(4)}, y=${point.y.toFixed(4)}, z=${point.z.toFixed(4)}`
+      );
       }
     });
     
