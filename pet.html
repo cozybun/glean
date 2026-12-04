@@ -287,7 +287,8 @@
             );
           
             eyelid.position.set(
-              center.x - Math.sign(center.x) * 0.002,
+              center.x - Math.sign(center.x) * 0.002
+                + (center.x > 0 ? 0.003 : 0),
               center.y - 0.002,
               center.z
             );
