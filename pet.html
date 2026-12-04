@@ -515,22 +515,23 @@
       
       // Realistic Bun sleepy eyes
       if (earMesh && eyeVertices.length > 0) {
-        const targetClose = isBeingPetted ? 0.95 : 0;
+        const targetClose = isBeingPetted ? 0.8 : 0;
       
         eyeCloseAmount = THREE.MathUtils.lerp(
           eyeCloseAmount,
           targetClose,
-          isBeingPetted ? 0.02 : 0.01
+          isBeingPetted ? 0.007 : 0.006
         );
       
         const positions = earMesh.geometry.attributes.position;      
         for (const vertex of eyeVertices) {
           const offsetY = vertex.originalY - vertex.centerY;
+          const eyelidFactor = offsetY > 0 ? 1 : 0.2;
       
           positions.setY(
             vertex.index,
             vertex.originalY -
-              offsetY * eyeCloseAmount * Math.pow(vertex.weight, 0.25)
+              offsetY * eyeCloseAmount * Math.pow(vertex.weight, 0.25) * eyelidFactor
           );
         }
       
