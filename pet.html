@@ -530,7 +530,7 @@
           positions.setY(
             vertex.index,
             vertex.originalY -
-              offsetY * eyeCloseAmount * Math.sqrt(vertex.weight)
+              offsetY * eyeCloseAmount * Math.pow(vertex.weight, 0.25)
           );
         }
       
