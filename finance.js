@@ -504,7 +504,7 @@ async function buildFinanceGrid() {
   });
   
   if (buildId !== financeBuildId) return;
-  if ((forecastDaySelect?.value || "today") !== forecastDay) return;
+  if ((forecastDaySelect?.value || "today") !== forecastDay) { return buildFinanceGrid(); }
   grid.innerHTML = cards.join("");
 
     for (const asset of FINANCE_ASSETS) {
