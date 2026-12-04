@@ -100,12 +100,14 @@
       height: auto;
       flex-shrink: 0;
     }
-
-    .set-card.selected {
-      background: #e9d5ff;
-      border-color: #9333ea;
-      box-shadow: 0 0 0 3px #d8b4fe;
-      transform: translateY(-2px);
+    
+    .set-card.selected,
+    .set-card.selected:hover,
+    .set-card.selected:active {
+      background: #ede0ff !important;
+      border-color: #9333ea !important;
+      box-shadow: 0 0 0 3px #9333ea;
+      transform: none;
     }
     
     /* Outlined Set animals */
@@ -966,7 +968,7 @@
       card.textContent = Array(number).fill(emoji).join(" ");
     }
     
-    card.style.color = cardColors[color];
+    card.style.setProperty("color", cardColors[color], "important");
     }
     cards.forEach(card => renderCard(card));
   
