@@ -146,6 +146,7 @@
     let realisticBunBaseRotation = null;
     let earMesh = null;
     let earVertices = [];
+    let earRelaxAmount = 0;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -350,6 +351,30 @@
           realisticBunBaseRotation.x + lean,
           0.025
         );
+      }
+      // Realistic Bun ear relaxation
+      if (earMesh && earVertices.length > 0) {
+        const targetRelax = isBeingPetted ? 0.004 : 0;
+      
+        earRelaxAmount = THREE.MathUtils.lerp(
+          earRelaxAmount,
+          targetRelax,
+          0.035
+        );
+      
+        const positions = earMesh.geometry.attributes.position;
+      
+        for (const vertex of earVertices) {
+          const direction = Math.sign(vertex.originalX);
+      
+          positions.setX(
+            vertex.index,
+            vertex.originalX +
+              direction * vertex.weight * earRelaxAmount
+          );
+        }
+      
+        positions.needsUpdate = true;
       }
       renderer.render(scene, camera);
     }
