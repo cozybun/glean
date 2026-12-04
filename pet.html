@@ -185,7 +185,18 @@
           if (!part.isMesh || part.name !== "rabbit") return;
         
           earMesh = part;
-        
+          console.log("Bun material inspection:", {
+            materialType: part.material.type,
+            hasTexture: !!part.material.map,
+            hasUVs: !!part.geometry.attributes.uv,
+            hasNormals: !!part.geometry.attributes.normal,
+            textureSize: part.material.map?.image
+              ? [
+                  part.material.map.image.width,
+                  part.material.map.image.height
+                ]
+              : null
+          });        
           const positions = part.geometry.attributes.position;
         
           for (let i = 0; i < positions.count; i++) {
