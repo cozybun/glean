@@ -222,6 +222,32 @@
         }
       }
     });
+
+    // Temporary anatomy inspection
+    renderer.domElement.addEventListener("click", (event) => {
+      if (!realisticBun) return;
+    
+      const rect = renderer.domElement.getBoundingClientRect();
+    
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    
+      raycaster.setFromCamera(pointer, camera);
+    
+      const hits = raycaster.intersectObject(realisticBun, true);
+    
+      if (hits.length > 0) {
+        const point = hits[0].object.worldToLocal(
+          hits[0].point.clone()
+        );
+    
+        console.log("Bun anatomy:", {
+          x: point.x.toFixed(4),
+          y: point.y.toFixed(4),
+          z: point.z.toFixed(4)
+        });
+      }
+    });
     
     // Responsive sizing
     window.addEventListener("resize", () => {
@@ -278,7 +304,7 @@
       nose.position.y = 1.28 + noseTwitch;
       // Realistic Bun breathing
       if (realisticBun && realisticBunBaseScale) {
-        const breathing = Math.sin(time * 2) * 0.008;
+        const breathing = Math.sin(time * 1.5) * 0.003;
       
         realisticBun.scale.set(
           realisticBunBaseScale.x * (1 + breathing),
