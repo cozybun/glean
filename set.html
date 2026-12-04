@@ -462,7 +462,7 @@
     console.warn("Supabase unavailable:", error.message);
   }
 
-  function showDailyResult(result) {
+  function showDailyResult(result, newlyCompleted = false) {
     cards.forEach(card => card.disabled = true);
     document.getElementById("set-board").style.display = "none";
     document.getElementById("set-count").textContent = `Sets found: ${result.sets}`;
@@ -485,7 +485,13 @@
     const mistakesResult = document.createElement("p");
     mistakesResult.textContent = `Mistakes: ${result.mistakes} ❌`;
 
-    results.append(timeResult, mistakesResult);
+    const timeColumn = document.createElement("div");
+    const mistakesColumn = document.createElement("div");
+    
+    timeColumn.append(timeResult);
+    mistakesColumn.append(mistakesResult);
+    
+    results.append(timeColumn, mistakesColumn);
     message.after(results);
     document.getElementById("daily-share-btn")?.remove();
 
@@ -523,6 +529,34 @@
       }
     });
     results.after(shareButton);
+    if (newlyCompleted) {
+      updateAndDisplaySetPBs(
+        result.seconds,
+        result.mistakes,
+        timeResult,
+        mistakesResult
+      );
+    } else {
+      loadSetPBs().then(best => {
+        if (!best) return;
+    
+        displaySetPB(
+          timeResult,
+          best.set_pb,
+          null,
+          true,
+          false
+        );
+    
+        displaySetPB(
+          mistakesResult,
+          best.set_mistakes_pb,
+          null,
+          false,
+          false
+        );
+      });
+    }
   }
 
   async function submitDailyResult(result) {
@@ -535,13 +569,7 @@
     
     if (savedResult) {
       console.log("Saved Daily Set result:", savedResult);
-      showDailyResult(savedResult);
-    
-      await Promise.all([
-        saveSetPB(savedResult.seconds),
-        saveSetMistakesPB(savedResult.mistakes)
-      ]);
-    
+      showDailyResult(savedResult, true);
       return;
     }
 
