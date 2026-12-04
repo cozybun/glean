@@ -527,17 +527,21 @@
 
   async function submitDailyResult(result) {
     const message = document.getElementById("set-message");
-
     document.getElementById("daily-retry-btn")?.remove();
 
     message.textContent = "Saving Daily Set... ⏳";
     message.style.color = "var(--brand-purple)";
-
     const savedResult = await saveDailySet(result);
-
+    
     if (savedResult) {
       console.log("Saved Daily Set result:", savedResult);
       showDailyResult(savedResult);
+    
+      await Promise.all([
+        saveSetPB(savedResult.seconds),
+        saveSetMistakesPB(savedResult.mistakes)
+      ]);
+    
       return;
     }
 
@@ -662,9 +666,37 @@
       return null;
     }
   }
+
+  async function loadSetPBs() {
+    if (!client) return null;
+  
+    try {
+      const { data: { session }, error: sessionError } =
+        await client.auth.getSession();
+  
+      if (sessionError) throw sessionError;
+      if (!session) return null;
+  
+      const { data, error } = await client
+        .from("user_stats")
+        .select("set_pb, set_mistakes_pb")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+  
+      if (error) throw error;  
+      return data || {
+        set_pb: null,
+        set_mistakes_pb: null
+      };
+  
+    } catch (error) {
+      console.warn("Unable to load Set PBs:", error);
+      return null;
+    }
+  }
+    
   async function saveSetPB(elapsedSeconds) {
     if (!client) return null;
-    if (isDaily) return null;
   
     try {
       const { data: { session }, error: sessionError } =
@@ -688,7 +720,6 @@
 
   async function saveSetMistakesPB(mistakes) {
     if (!client) return null;
-    if (isDaily) return null;
   
     try {
       const { data: { session }, error: sessionError } =
@@ -1118,34 +1149,36 @@
           mistakesResult.style.textAlign = "center";
           mistakesResult.style.fontWeight = "800";          
           mistakesColumn.append(mistakesResult);
-          
-          saveSetPB(elapsedSeconds).then(bestSeconds => {
-            if (bestSeconds === null) return;
-          
-            const bestMinutes = Math.floor(bestSeconds / 60);
-            const bestRemainder = bestSeconds % 60;
-          
-            const bestTime =
-              `${bestMinutes}:${String(bestRemainder).padStart(2, "0")}`;
-          
-            const pbResult = document.createElement("p");
-            pbResult.textContent = `Personal best: ${bestTime} 🏆`;
-            pbResult.style.textAlign = "center";
-            pbResult.style.fontWeight = "800";
-          
-            timeResult.after(pbResult);
-          });
-          
-          saveSetMistakesPB(setMistakes).then(bestMistakes => {
-            if (bestMistakes === null) return;
-          
-            const mistakesPBResult = document.createElement("p");
-            mistakesPBResult.textContent = `Personal best: ${bestMistakes} 🏆`;
-            mistakesPBResult.style.textAlign = "center";
-            mistakesPBResult.style.fontWeight = "800";
-          
+
+          if (!isDaily) {
+            saveSetPB(elapsedSeconds).then(bestSeconds => {
+              if (bestSeconds === null) return;
+            
+              const bestMinutes = Math.floor(bestSeconds / 60);
+              const bestRemainder = bestSeconds % 60;
+            
+              const bestTime =
+                `${bestMinutes}:${String(bestRemainder).padStart(2, "0")}`;
+            
+              const pbResult = document.createElement("p");
+              pbResult.textContent = `Personal best: ${bestTime} 🏆`;
+              pbResult.style.textAlign = "center";
+              pbResult.style.fontWeight = "800";
+            
+              timeResult.after(pbResult);
+            });
+            
+            saveSetMistakesPB(setMistakes).then(bestMistakes => {
+              if (bestMistakes === null) return;
+            
+              const mistakesPBResult = document.createElement("p");
+              mistakesPBResult.textContent = `Personal best: ${bestMistakes} 🏆`;
+              mistakesPBResult.style.textAlign = "center";
+              mistakesPBResult.style.fontWeight = "800";
+            
             mistakesResult.after(mistakesPBResult);
-          });
+            });
+          }
           remaining.forEach(card => {
             card.disabled = true;
           });
