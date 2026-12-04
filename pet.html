@@ -359,7 +359,7 @@
         earRelaxAmount = THREE.MathUtils.lerp(
           earRelaxAmount,
           targetRelax,
-          0.035
+          isBeingPetted ? 0.03 : 0.02
         );
       
         const positions = earMesh.geometry.attributes.position;
