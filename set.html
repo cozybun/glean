@@ -667,6 +667,56 @@
     }
   }
 
+  async function updateAndDisplaySetPBs(
+    elapsedSeconds,
+    mistakes,
+    timeResult,
+    mistakesResult
+  ) {
+    const previous = await loadSetPBs();  
+    const [bestSeconds, bestMistakes] = await Promise.all([
+      saveSetPB(elapsedSeconds),
+      saveSetMistakesPB(mistakes)
+    ]);
+  
+    displaySetPB(
+      timeResult,
+      bestSeconds,
+      previous?.set_pb,
+      true,
+      previous !== null && bestSeconds === elapsedSeconds
+    );
+  
+    displaySetPB(
+      mistakesResult,
+      bestMistakes,
+      previous?.set_mistakes_pb,
+      false,
+      previous !== null && bestMistakes === mistakes
+    );
+  }
+
+  function displaySetPB(target, value, previous, isTime, achievedNewPB) {
+    if (value == null) return;
+  
+    const formatted = isTime
+      ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`
+      : String(value);
+  
+    const isNew = achievedNewPB && (previous == null || value < previous);
+    const pbResult = document.createElement("p");
+  
+    pbResult.textContent = isNew
+      ? `New personal best: ${formatted} 🏆`
+      : `Personal best: ${formatted} 🏆`;
+  
+    pbResult.style.textAlign = "center";
+    pbResult.style.fontWeight = "800";
+  
+    if (isNew) { pbResult.style.color = "var(--brand-green)"; }
+    target.after(pbResult);
+  }
+
   async function loadSetPBs() {
     if (!client) return null;
   
@@ -1151,33 +1201,12 @@
           mistakesColumn.append(mistakesResult);
 
           if (!isDaily) {
-            saveSetPB(elapsedSeconds).then(bestSeconds => {
-              if (bestSeconds === null) return;
-            
-              const bestMinutes = Math.floor(bestSeconds / 60);
-              const bestRemainder = bestSeconds % 60;
-            
-              const bestTime =
-                `${bestMinutes}:${String(bestRemainder).padStart(2, "0")}`;
-            
-              const pbResult = document.createElement("p");
-              pbResult.textContent = `Personal best: ${bestTime} 🏆`;
-              pbResult.style.textAlign = "center";
-              pbResult.style.fontWeight = "800";
-            
-              timeResult.after(pbResult);
-            });
-            
-            saveSetMistakesPB(setMistakes).then(bestMistakes => {
-              if (bestMistakes === null) return;
-            
-              const mistakesPBResult = document.createElement("p");
-              mistakesPBResult.textContent = `Personal best: ${bestMistakes} 🏆`;
-              mistakesPBResult.style.textAlign = "center";
-              mistakesPBResult.style.fontWeight = "800";
-            
-            mistakesResult.after(mistakesPBResult);
-            });
+            updateAndDisplaySetPBs(
+              elapsedSeconds,
+              setMistakes,
+              timeResult,
+              mistakesResult
+            );
           }
           remaining.forEach(card => {
             card.disabled = true;
