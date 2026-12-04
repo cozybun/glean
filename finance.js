@@ -70,6 +70,7 @@ const FINANCE_ASSETS = [
 
 const FINANCE_TIMEZONE = "America/Los_Angeles";
 let midnightTimer = null;
+let financeBuildId = 0;
 
 function formatThousands(value) {
   const num = Number(value);
@@ -359,7 +360,8 @@ async function fetchYesterdayGoldPrice() {
 async function buildFinanceGrid() {
   const grid = document.getElementById("financeGrid");
   if (!grid) return;
-
+  
+  const buildId = ++financeBuildId;
   grid.textContent = "Loading finance forecasts…";
   updateCurrentDate();
 
@@ -493,6 +495,8 @@ async function buildFinanceGrid() {
     `);
   }
 
+  if (buildId !== financeBuildId) return;  // ignore outdated forecast requests
+  if ((forecastDaySelect?.value || "today") !== forecastDay) return;  
   grid.innerHTML = cards.join("");
 
     for (const asset of FINANCE_ASSETS) {
