@@ -144,6 +144,8 @@
     let realisticBun = null;
     let realisticBunBaseScale = null;
     let realisticBunBaseRotation = null;
+    let earMesh = null;
+    let earVertices = [];
     const loader = new GLTFLoader();
         
     loader.load(
@@ -169,6 +171,33 @@
         realisticBun.position.z -= center.z;
     
         scene.add(realisticBun);
+        // Prepare ear deformation
+        realisticBun.traverse((part) => {
+          if (!part.isMesh || part.name !== "rabbit") return;
+        
+          earMesh = part;
+        
+          const positions = part.geometry.attributes.position;
+        
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i);
+            const y = positions.getY(i);
+        
+            if (y > 0.345 && Math.abs(x) > 0.015) {
+              const weight = THREE.MathUtils.smoothstep(
+                y, 0.345, 0.439
+              );
+        
+              earVertices.push({
+                index: i,
+                originalX: x,
+                weight: weight
+              });
+            }
+          }
+        
+          console.log("Ear vertices identified:", earVertices.length);
+        });
     
         // Hide Potato Bun
         bun.visible = false;
