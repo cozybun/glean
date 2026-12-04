@@ -150,6 +150,8 @@
     let noseVertices = [];
     let nosePhase = 0;
     let noseFrequency = 3;
+    let eyeVertices = [];
+    let eyeCloseAmount = 0;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -228,6 +230,44 @@
             });
             }
           }          
+          // Prepare eye deformation
+          const eyeCenters = [
+            { x: -0.0353, y: 0.3190, z: 0.1281 },
+            { x: 0.0320, y: 0.3196, z: 0.1336 }
+          ];
+          
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i);
+            const y = positions.getY(i);
+            const z = positions.getZ(i);
+          
+            for (const center of eyeCenters) {
+              const dx = (x - center.x) / 0.012;
+              const dy = (y - center.y) / 0.014;
+              const dz = (z - center.z) / 0.023;
+          
+              const distance = Math.sqrt(
+                dx * dx + dy * dy + dz * dz
+              );
+          
+              if (distance < 1) {
+                const weight = 1 - THREE.MathUtils.smoothstep(
+                  distance, 0, 1
+                );
+          
+                eyeVertices.push({
+                  index: i,
+                  originalY: y,
+                  centerY: center.y,
+                  weight: weight
+                });
+          
+                break;
+              }
+            }
+          }
+          
+          console.log("Eye vertices identified:", eyeVertices.length);
           console.log("Nose vertices identified:", noseVertices.length);          
           console.log("Ear vertices identified:", earVertices.length);
         });
