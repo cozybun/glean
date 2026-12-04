@@ -410,12 +410,14 @@ async function buildFinanceGrid() {
     }
 
     const hasForecast = saved?.[asset.key] != null;
-    const yesterdayText =
-      yesterdayValue != null ? asset.formatDisplay(yesterdayValue) : "—";
-
+    const yesterdayText = yesterdayValue != null ? asset.formatDisplay(yesterdayValue) : "—";
+    const closedWithoutForecast = assetLocked && !hasForecast;
+    
     const forecastText = hasForecast
       ? `My current forecast: ${asset.formatDisplay(saved[asset.key])}`
-      : "Awaiting my forecast";
+      : assetLocked
+        ? "Forecasting closed"
+        : "Awaiting my forecast";
 
     cards.push(`
       <div class="asset-card asset-card--finance ${assetLocked ? "is-locked" : ""}">
@@ -435,9 +437,11 @@ async function buildFinanceGrid() {
           ${forecastDay === "today"
             ? `<p class="forecast-meta"><small>${asset.yesterdayLabel}: ${yesterdayText}</small></p>`
             : ""}
-          <p class="forecast-line"><small>${forecastText}</small></p>
+          <p class="forecast-line ${closedWithoutForecast ? "forecast-closed" : ""}">
+            <small>${forecastText}</small>
+          </p>
 
-          <label class="finance-label">
+          <label class="finance-label" ${closedWithoutForecast ? "hidden" : ""}>
             Price ($)
             <input
               type="${asset.key === "gas" ? "number" : "text"}"
@@ -463,6 +467,7 @@ async function buildFinanceGrid() {
             type="range"
             id="${asset.sliderId}"
             class="finance-slider"
+            ${closedWithoutForecast ? "hidden" : ""}
             min="${asset.min}"
             max="${asset.max}"
             step="${asset.sliderStep}"
@@ -471,8 +476,18 @@ async function buildFinanceGrid() {
             ${assetLocked ? "disabled" : ""}
           />
 
-          <small class="slider-help"> Use the slider to choose a price </small>
-          ${assetLocked ? "<small class='locked-note'> Past cutoff time </small>" : ""}
+           <small class="slider-help" ${closedWithoutForecast ? "hidden" : ""}>
+            Use the slider to choose a price
+          </small>
+          
+          ${closedWithoutForecast
+            ? `<small class="locked-note"> Today's cutoff time has passed </small>
+               ${forecastDay === "today"
+                 ? `<small class="next-forecast-note"> Choose <strong>Tomorrow</strong> to make the next forecast </small>`
+                 : ""}`
+            : assetLocked
+              ? "<small class='locked-note'> Past cutoff time </small>"
+              : ""}
         </div>
       </div>
     `);
