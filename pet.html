@@ -272,12 +272,14 @@
 
           // Experimental eyelids
           const eyelidGeometry = new THREE.SphereGeometry(
-            1, 32, 24
+            1, 32, 24,
+            0, Math.PI
           );
           
           const eyelidMaterial = new THREE.MeshStandardMaterial({
             color: 0xc49a6c,
-            roughness: 1
+            roughness: 1,
+            side: THREE.DoubleSide
           });
           
           for (const center of eyeCenters) {
