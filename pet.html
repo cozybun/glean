@@ -285,12 +285,12 @@
             );
           
             eyelid.position.set(
-              center.x,
-              center.y,
+              center.x - Math.sign(center.x) * 0.002,
+              center.y - 0.002,
               center.z
             );
-          
-            eyelid.scale.set(0.008, 0.008, 0.013);
+            
+            eyelid.scale.set(0.003, 0.009, 0.014);
           
             part.add(eyelid);
           }
