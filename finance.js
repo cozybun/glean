@@ -485,7 +485,7 @@ async function buildFinanceGrid() {
           ${closedWithoutForecast
             ? `<small class="locked-note"> Today's cutoff time has passed </small>
                ${forecastDay === "today"
-                 ? `<small class="next-forecast-note"> Choose <strong>Tomorrow</strong> to make the next forecast </small>`
+                 ? `<small class="next-forecast-note"> Choose <strong> Tomorrow </strong> to forecast </small>`
                  : ""}`
             : assetLocked
               ? "<small class='locked-note'> Past cutoff time </small>"
