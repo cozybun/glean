@@ -267,6 +267,33 @@
               }
             }
           }
+
+          // Experimental eyelids
+          const eyelidGeometry = new THREE.SphereGeometry(
+            1, 32, 24
+          );
+          
+          const eyelidMaterial = new THREE.MeshStandardMaterial({
+            color: 0xc49a6c,
+            roughness: 1
+          });
+          
+          for (const center of eyeCenters) {
+            const eyelid = new THREE.Mesh(
+              eyelidGeometry,
+              eyelidMaterial
+            );
+          
+            eyelid.position.set(
+              center.x,
+              center.y,
+              center.z
+            );
+          
+            eyelid.scale.set(0.008, 0.008, 0.013);
+          
+            part.add(eyelid);
+          }
           
           console.log("Eye vertices identified:", eyeVertices.length);
           // Temporary eye region visualization
@@ -395,7 +422,7 @@
       requestAnimationFrame(animate);
     
       // relaxing eyes during petting
-      const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 2000;    
+      const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 5000;    
       const targetEyeScale = isBeingPetted ? 0.015 : 0.12;
     
       leftEye.scale.y = THREE.MathUtils.lerp(leftEye.scale.y, targetEyeScale, 0.01);
@@ -514,7 +541,7 @@
       }
       
       // Realistic Bun sleepy eyes
-      if (earMesh && eyeVertices.length > 0) {
+      if (false && earMesh && eyeVertices.length > 0) {
         const targetClose = isBeingPetted ? 0.8 : 0;
       
         eyeCloseAmount = THREE.MathUtils.lerp(
