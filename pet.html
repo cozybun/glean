@@ -81,6 +81,7 @@
 
     // Bun
     const bun = new THREE.Group();
+    bun.visible = false;
     scene.add(bun);
     const furColor = 0xe8d5bc;
 
@@ -479,6 +480,31 @@
             vertex.originalZ + twitch * vertex.weight * 0.3
           );
         }      
+        positions.needsUpdate = true;
+      }
+      
+      // Realistic Bun sleepy eyes
+      if (earMesh && eyeVertices.length > 0) {
+        const targetClose = isBeingPetted ? 0.5 : 0;
+      
+        eyeCloseAmount = THREE.MathUtils.lerp(
+          eyeCloseAmount,
+          targetClose,
+          isBeingPetted ? 0.02 : 0.01
+        );
+      
+        const positions = earMesh.geometry.attributes.position;
+      
+        for (const vertex of eyeVertices) {
+          const offsetY = vertex.originalY - vertex.centerY;
+      
+          positions.setY(
+            vertex.index,
+            vertex.originalY -
+              offsetY * eyeCloseAmount * vertex.weight
+          );
+        }
+      
         positions.needsUpdate = true;
       }
       renderer.render(scene, camera);
