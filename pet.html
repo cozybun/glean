@@ -269,6 +269,36 @@
           }
           
           console.log("Eye vertices identified:", eyeVertices.length);
+          // Temporary eye region visualization
+          const eyeDebugPositions = [];
+          
+          for (const vertex of eyeVertices) {
+            eyeDebugPositions.push(
+              positions.getX(vertex.index),
+              positions.getY(vertex.index),
+              positions.getZ(vertex.index)
+            );
+          }
+          
+          const eyeDebugGeometry = new THREE.BufferGeometry();
+          
+          eyeDebugGeometry.setAttribute(
+            "position",
+            new THREE.Float32BufferAttribute(eyeDebugPositions, 3)
+          );
+          
+          const eyeDebugMaterial = new THREE.PointsMaterial({
+            color: 0xff00ff,
+            size: 0.008,
+            depthTest: false
+          });
+          
+          const eyeDebugPoints = new THREE.Points(
+            eyeDebugGeometry,
+            eyeDebugMaterial
+          );
+          
+          part.add(eyeDebugPoints);
           console.log("Nose vertices identified:", noseVertices.length);          
           console.log("Ear vertices identified:", earVertices.length);
         });
@@ -493,9 +523,7 @@
           isBeingPetted ? 0.02 : 0.01
         );
       
-        const positions = earMesh.geometry.attributes.position;
-        if (isBeingPetted) { console.log("Eye closure:", eyeCloseAmount.toFixed(3)); }
-      
+        const positions = earMesh.geometry.attributes.position;      
         for (const vertex of eyeVertices) {
           const offsetY = vertex.originalY - vertex.centerY;
       
