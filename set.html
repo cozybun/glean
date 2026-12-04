@@ -101,13 +101,19 @@
       flex-shrink: 0;
     }
     
-    .set-card.selected,
-    .set-card.selected:hover,
-    .set-card.selected:active {
+    /* Default card appearance in all interaction states */
+    #set-board .set-card {
+      background: #faf5ff !important;
+      border-color: #d9b7f5 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+    
+    /* Selected card appearance */
+    #set-board .set-card.selected {
       background: #ede0ff !important;
       border-color: #9333ea !important;
-      box-shadow: 0 0 0 3px #9333ea;
-      transform: none;
+      box-shadow: 0 0 0 3px #9333ea !important;
     }
     
     /* Outlined Set animals */
