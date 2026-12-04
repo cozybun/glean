@@ -149,7 +149,7 @@
     let earRelaxAmount = 0;
     let noseVertices = [];
     let nosePhase = 0;
-    let noseFrequency = 5;
+    let noseFrequency = 3;
     const loader = new GLTFLoader();
         
     loader.load(
@@ -219,12 +219,13 @@
                 distance, 0, 1
               );
           
-              noseVertices.push({
-                index: i,
-                originalY: y,
-                originalZ: z,
-                weight: weight
-              });
+            noseVertices.push({
+              index: i,
+              originalX: x,
+              originalY: y,
+              originalZ: z,
+              weight: weight
+            });
             }
           }          
           console.log("Nose vertices identified:", noseVertices.length);          
@@ -409,7 +410,7 @@
       
       // Realistic Bun nose wiggles
       if (earMesh && noseVertices.length > 0) {
-        const targetFrequency = isBeingPetted ? 2 : 5;
+        const targetFrequency = isBeingPetted ? 1.5 : 3;
       
         noseFrequency = THREE.MathUtils.lerp(
           noseFrequency,
@@ -417,12 +418,17 @@
           0.025
         );
       
-        nosePhase += noseFrequency / 60;
-      
-        const twitch = Math.sin(nosePhase) * 0.0012;
+        nosePhase += noseFrequency / 60;      
+        const twitch = Math.sin(nosePhase) * 0.0006;
         const positions = earMesh.geometry.attributes.position;
       
         for (const vertex of noseVertices) {
+          positions.setX(
+            vertex.index,
+            vertex.originalX +
+              (vertex.originalX + 0.0016) *
+              Math.sin(nosePhase) * 0.06 * vertex.weight
+          );
           positions.setY(
             vertex.index,
             vertex.originalY + twitch * vertex.weight
