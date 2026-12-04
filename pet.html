@@ -381,6 +381,7 @@
           0.025
         );
       }
+      
       // Realistic Bun ear relaxation
       if (earMesh && earVertices.length > 0) {
         const targetRelax = isBeingPetted ? 0.004 : 0;
@@ -403,6 +404,35 @@
           );
         }
       
+        positions.needsUpdate = true;
+      }
+      
+      // Realistic Bun nose wiggles
+      if (earMesh && noseVertices.length > 0) {
+        const targetFrequency = isBeingPetted ? 2 : 5;
+      
+        noseFrequency = THREE.MathUtils.lerp(
+          noseFrequency,
+          targetFrequency,
+          0.025
+        );
+      
+        nosePhase += noseFrequency / 60;
+      
+        const twitch = Math.sin(nosePhase) * 0.0012;
+        const positions = earMesh.geometry.attributes.position;
+      
+        for (const vertex of noseVertices) {
+          positions.setY(
+            vertex.index,
+            vertex.originalY + twitch * vertex.weight
+          );
+      
+          positions.setZ(
+            vertex.index,
+            vertex.originalZ + twitch * vertex.weight * 0.3
+          );
+        }      
         positions.needsUpdate = true;
       }
       renderer.render(scene, camera);
