@@ -143,6 +143,9 @@
     
     // Load realistic Bun
     let realisticBun = null;
+    let bunMixer = null;
+    let bunActions = {};
+    const bunClock = new THREE.Clock();
     let realisticBunBaseScale = null;
     let realisticBunBaseRotation = null;
     let earMesh = null;
@@ -163,6 +166,17 @@
       "./bun-v2.glb",
       (gltf) => {
         realisticBun = gltf.scene;
+        bunMixer = new THREE.AnimationMixer(realisticBun);
+        
+        for (const clip of gltf.animations) {
+          const action = bunMixer.clipAction(clip);
+        
+          action.setLoop(THREE.LoopOnce);
+          action.clampWhenFinished = true;
+        
+          bunActions[clip.name] = action;
+        }
+        console.log("Bun animation actions ready:", Object.keys(bunActions));
     
         // Normalize model size
         const box = new THREE.Box3().setFromObject(realisticBun);
@@ -772,6 +786,8 @@
         lid.mesh.position.y =
           lid.closedY + 0.009 * (1 - eyeCloseAmount);
       }
+      const delta = Math.min(bunClock.getDelta(), 0.1);
+      if (bunMixer) { bunMixer.update(delta); }
       renderer.render(scene, camera);
     }
 
