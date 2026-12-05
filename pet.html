@@ -309,48 +309,127 @@
           }
 
           // Experimental eyelids
-          const eyelidGeometry = new THREE.SphereGeometry(
-            1, 32, 24,
-            0, Math.PI
-          );
-          
-          const eyelidMaterial = new THREE.MeshStandardMaterial({
-            color: 0xffffff,
-            map: part.material.map,
-            roughness: 1,
-            side: THREE.DoubleSide
-          });
-          
-          for (const center of eyeCenters) {
-            const furTexture = part.material.map.clone();          
-            const sampleU = center.x < 0 ? 0.15544 : 0.32579;
-            const sampleV = center.x < 0 ? 0.21992 : 0.04811;
-          
-            furTexture.repeat.set(0.015, 0.015);          
-            furTexture.offset.set(sampleU - 0.0075, sampleV - 0.0075);
-            furTexture.needsUpdate = true;          
-            const lidMaterial = eyelidMaterial.clone();
-            lidMaterial.map = furTexture;
-          
-            const eyelid = new THREE.Mesh(
-              eyelidGeometry,
-              lidMaterial
-            );
-          
-            eyelid.position.set(
-              center.x - Math.sign(center.x) * 0.002
-                + (center.x > 0 ? 0.003 : 0),
-              center.y - 0.002,
-              center.z
+          const useSurfaceLids = true;
+          if (!useSurfaceLids) {
+            const eyelidGeometry = new THREE.SphereGeometry(
+              1, 32, 24,
+              0, Math.PI
             );
             
-            eyelid.scale.set(0.003, 0.009, 0.014);
-            part.add(eyelid);
-            eyelids.push({
-              mesh: eyelid,
-              closedY: eyelid.position.y
-            });            
-            eyelid.visible = false;
+            const eyelidMaterial = new THREE.MeshStandardMaterial({
+              color: 0xffffff,
+              map: part.material.map,
+              roughness: 1,
+              side: THREE.DoubleSide
+            });
+            
+            for (const center of eyeCenters) {
+              const furTexture = part.material.map.clone();          
+              const sampleU = center.x < 0 ? 0.15544 : 0.32579;
+              const sampleV = center.x < 0 ? 0.21992 : 0.04811;
+            
+              furTexture.repeat.set(0.015, 0.015);          
+              furTexture.offset.set(sampleU - 0.0075, sampleV - 0.0075);
+              furTexture.needsUpdate = true;          
+              const lidMaterial = eyelidMaterial.clone();
+              lidMaterial.map = furTexture;
+            
+              const eyelid = new THREE.Mesh(
+                eyelidGeometry,
+                lidMaterial
+              );
+            
+              eyelid.position.set(
+                center.x - Math.sign(center.x) * 0.002
+                  + (center.x > 0 ? 0.003 : 0),
+                center.y - 0.002,
+                center.z
+              );
+              
+              eyelid.scale.set(0.003, 0.009, 0.014);
+              part.add(eyelid);
+              eyelids.push({
+                mesh: eyelid,
+                closedY: eyelid.position.y
+              });            
+              eyelid.visible = false;
+            }
+          }
+          if (useSurfaceLids) {
+            const normals = part.geometry.attributes.normal;
+            const indices = part.geometry.index;
+          
+            for (const center of eyeCenters) {
+              const lidPositions = [];
+              const lidUVs = [];
+          
+              const sampleU = center.x < 0 ? 0.15544 : 0.32579;
+              const sampleV = center.x < 0 ? 0.21992 : 0.04811;
+          
+              function insideEye(i) {
+                const dx = (positions.getX(i) - center.x) / 0.012;
+                const dy = (positions.getY(i) - center.y) / 0.014;
+                const dz = (positions.getZ(i) - center.z) / 0.023;
+          
+                return dx * dx + dy * dy + dz * dz < 1;
+              }
+          
+              const count = indices ? indices.count : positions.count;
+          
+              for (let i = 0; i < count; i += 3) {
+                const triangle = [0, 1, 2].map(j =>
+                  indices ? indices.getX(i + j) : i + j
+                );
+          
+                if (!triangle.every(insideEye)) continue;
+          
+                for (const v of triangle) {
+                  const x = positions.getX(v);
+                  const y = positions.getY(v);
+                  const z = positions.getZ(v);
+          
+                  lidPositions.push(
+                    x + normals.getX(v) * 0.0004,
+                    y + normals.getY(v) * 0.0004,
+                    z + normals.getZ(v) * 0.0004
+                  );
+          
+                  lidUVs.push(
+                    sampleU + (z - center.z) * 0.8,
+                    sampleV + (y - center.y) * 0.8
+                  );
+                }
+              }
+          
+              const geometry = new THREE.BufferGeometry();
+          
+              geometry.setAttribute(
+                "position",
+                new THREE.Float32BufferAttribute(lidPositions, 3)
+              );
+          
+              geometry.setAttribute(
+                "uv",
+                new THREE.Float32BufferAttribute(lidUVs, 2)
+              );
+          
+              geometry.computeVertexNormals();
+          
+              const material = new THREE.MeshStandardMaterial({
+                map: part.material.map,
+                color: 0xffffff,
+                roughness: 1,
+                side: THREE.DoubleSide
+              });
+          
+              const lid = new THREE.Mesh(geometry, material);
+              part.add(lid);
+          
+              console.log(
+                "Surface eyelid triangles:",
+                lidPositions.length / 9
+              );
+            }
           }
           
           console.log("Eye vertices identified:", eyeVertices.length);
