@@ -144,6 +144,8 @@
     // Load realistic Bun
     let realisticBun = null;
     let bunMixer = null;
+    let bunEyelids = null;
+    let bunBody = null;
     let bunActions = {};
     const bunClock = new THREE.Clock();
     let realisticBunBaseScale = null;
@@ -166,6 +168,11 @@
       "./bun-v2.glb",
       (gltf) => {
         realisticBun = gltf.scene;
+        bunEyelids = realisticBun.getObjectByName("RabbitEyelids");
+        bunBody = realisticBun.getObjectByName("RabbitBody");
+        
+        console.log("Bun eyelid morphs:", bunEyelids?.morphTargetDictionary);
+        console.log("Bun body morphs:", bunBody?.morphTargetDictionary);
         bunMixer = new THREE.AnimationMixer(realisticBun);
         
         for (const clip of gltf.animations) {
