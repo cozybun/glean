@@ -158,23 +158,31 @@
     
       amount = THREE.MathUtils.clamp(amount, 0, 1);
     
-      const action = amount <= 0.35
-        ? headAction
-        : loafAction;
+      const headProgress = THREE.MathUtils.clamp(
+        amount / 0.35, 0, 1
+      );
     
-      const progress = amount <= 0.35
-        ? amount / 0.35
-        : (amount - 0.35) / 0.65;
+      const loafProgress = THREE.MathUtils.clamp(
+        (amount - 0.20) / 0.80, 0, 1
+      );
     
-      if (action !== headAction) headAction.stop();
-      if (action !== loafAction) loafAction.stop();
+      const blend = THREE.MathUtils.smoothstep(
+        amount, 0.25, 0.65
+      );
     
-      action.enabled = true;
-      action.setEffectiveWeight(1);
-      action.play();
-      action.paused = true;
+      headAction.enabled = true;
+      headAction.play();
+      headAction.paused = true;
+      headAction.time =
+        headProgress * headAction.getClip().duration;
+      headAction.setEffectiveWeight(1 - blend);
     
-      action.time = progress * action.getClip().duration;
+      loafAction.enabled = true;
+      loafAction.play();
+      loafAction.paused = true;
+      loafAction.time =
+        loafProgress * loafAction.getClip().duration;
+      loafAction.setEffectiveWeight(blend);
     
       bunMixer.update(0);
     }
