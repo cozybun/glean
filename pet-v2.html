@@ -147,6 +147,13 @@
     let bunEyelids = null;
     let bunSleepiness = 0;
     let bunRelaxation = 0;
+    let rabbitBodyMesh = null;
+    let rabbitBodyBasePositions = null;
+    let noseVertexIndices = [];
+    
+    let noseWiggleSpeed = 8.5;
+    let noseWiggleAmountZ = 0.0035;
+    let noseWiggleAmountY = 0.0012;
 
     function setBunPosture(amount) {
       if (!bunMixer) return;
@@ -212,6 +219,75 @@
         }
       }
     }
+
+    function identifyNoseVertices() {
+      if (!rabbitBodyMesh) return;
+    
+      const pos = rabbitBodyMesh.geometry.attributes.position;
+      noseVertexIndices = [];
+    
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+    
+        // Small central muzzle region
+        const dx = (x + 0.0016) / 0.017;
+        const dy = (y - 0.289) / 0.017;
+        const dz = (z - 0.182) / 0.015;
+        
+        const distance = Math.sqrt(
+          dx * dx + dy * dy + dz * dz
+        );
+        
+        if (distance < 1) {
+          noseVertexIndices.push(i);
+        }
+      }
+    
+      console.log("Nose vertices identified:", noseVertexIndices.length);
+    }
+
+    function updateNoseWiggle(time, isBeingPetted) {
+      if (!rabbitBodyMesh || !rabbitBodyBasePositions || !noseVertexIndices.length) {
+        return;
+      }
+    
+      const pos = rabbitBodyMesh.geometry.attributes.position;
+    
+      const targetSpeed = isBeingPetted ? 5.0 : 8.5;
+      const targetAmountZ = isBeingPetted ? 0.0022 : 0.0035;
+      const targetAmountY = isBeingPetted ? 0.0008 : 0.0012;
+    
+      noseWiggleSpeed = THREE.MathUtils.lerp(noseWiggleSpeed, targetSpeed, 0.05);
+      noseWiggleAmountZ = THREE.MathUtils.lerp(noseWiggleAmountZ, targetAmountZ, 0.05);
+      noseWiggleAmountY = THREE.MathUtils.lerp(noseWiggleAmountY, targetAmountY, 0.05);
+    
+      const wiggle = Math.sin(time * noseWiggleSpeed);
+      const secondary = Math.sin(time * noseWiggleSpeed * 2.0) * 0.35;
+    
+      for (const i of noseVertexIndices) {
+        const baseX = rabbitBodyBasePositions[i * 3];
+        const baseY = rabbitBodyBasePositions[i * 3 + 1];
+        const baseZ = rabbitBodyBasePositions[i * 3 + 2];
+    
+        // Stronger effect near the center of the nose
+        const centerWeight = 1 - Math.min(Math.abs(baseX) / 0.045, 1);
+    
+        const zOffset = (wiggle + secondary) * noseWiggleAmountZ * centerWeight;
+        const yOffset = wiggle * noseWiggleAmountY * centerWeight;
+    
+        pos.setXYZ(
+          i,
+          baseX,
+          baseY + yOffset,
+          baseZ + zOffset
+        );
+      }
+    
+      pos.needsUpdate = true;
+    }
+    
     let bunBody = null;
     let bunActions = {};
     const bunClock = new THREE.Clock();
@@ -232,7 +308,7 @@
     const loader = new GLTFLoader();
         
     loader.load(
-      "./bun-v2.glb",
+      "./bun-v8.glb",
       (gltf) => {
         realisticBun = gltf.scene;
         bunEyelids = realisticBun.getObjectByName("RabbitEyelids");
@@ -241,6 +317,17 @@
         console.log("Bun eyelid morphs:", bunEyelids?.morphTargetDictionary);
         console.log("Bun body morphs:", bunBody?.morphTargetDictionary);
         bunMixer = new THREE.AnimationMixer(realisticBun);
+
+        if (bunBody?.isMesh) {
+          rabbitBodyMesh = bunBody;
+        
+          const pos = bunBody.geometry.attributes.position;
+          rabbitBodyBasePositions = new Float32Array(pos.array);
+        
+          identifyNoseVertices();
+        
+          console.log("RabbitBody ready for snoot wiggle! 🐽");
+        }
         
         for (const clip of gltf.animations) {
           const action = bunMixer.clipAction(clip);
@@ -892,7 +979,8 @@
         0,
         1
       );
-      
+
+      updateNoseWiggle(time, isBeingPetted);;
       setBunPosture(bunRelaxation);
       setBunEyelids(bunSleepiness);
       renderer.render(scene, camera);
