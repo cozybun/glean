@@ -309,7 +309,7 @@
           }
 
           // Experimental eyelids
-          const useSurfaceLids = true;
+          const useSurfaceLids = false;
           if (!useSurfaceLids) {
             const eyelidGeometry = new THREE.SphereGeometry(
               1, 32, 24,
@@ -332,7 +332,8 @@
               furTexture.offset.set(sampleU - 0.0075, sampleV - 0.0075);
               furTexture.needsUpdate = true;          
               const lidMaterial = eyelidMaterial.clone();
-              lidMaterial.map = furTexture;
+              lidMaterial.map = null;
+              lidMaterial.color.setHex(0xc49a6c);
             
               const eyelid = new THREE.Mesh(
                 eyelidGeometry,
