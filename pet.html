@@ -315,15 +315,26 @@
           );
           
           const eyelidMaterial = new THREE.MeshStandardMaterial({
-            color: 0xc49a6c,
+            color: 0xffffff,
+            map: part.material.map,
             roughness: 1,
             side: THREE.DoubleSide
           });
           
           for (const center of eyeCenters) {
+            const furTexture = part.material.map.clone();          
+            const sampleU = center.x < 0 ? 0.15544 : 0.32579;
+            const sampleV = center.x < 0 ? 0.21992 : 0.04811;
+          
+            furTexture.repeat.set(0.015, 0.015);          
+            furTexture.offset.set(sampleU - 0.0075, sampleV - 0.0075);
+            furTexture.needsUpdate = true;          
+            const lidMaterial = eyelidMaterial.clone();
+            lidMaterial.map = furTexture;
+          
             const eyelid = new THREE.Mesh(
               eyelidGeometry,
-              eyelidMaterial
+              lidMaterial
             );
           
             eyelid.position.set(
