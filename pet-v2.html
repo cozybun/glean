@@ -177,6 +177,22 @@
           bunActions[clip.name] = action;
         }
         console.log("Bun animation actions ready:", Object.keys(bunActions));
+        // Temporary animation testing
+        window.playBunAnimation = function(name, speed = 1) {
+          const action = bunActions[name];
+        
+          if (!action) {
+            console.warn("Unknown Bun animation:", name);
+            return;
+          }
+        
+          bunMixer.stopAllAction();
+        
+          action.reset();
+          action.setEffectiveTimeScale(speed);
+          action.setEffectiveWeight(1);
+          action.play();
+        };
     
         // Normalize model size
         const box = new THREE.Box3().setFromObject(realisticBun);
