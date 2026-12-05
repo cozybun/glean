@@ -60,7 +60,7 @@
       100
     );
 
-    camera.position.set(0, 2.8, 5.8);
+    camera.position.set(0, 2.5, 3.8);
     camera.lookAt(0, 1.3, 0);
 
     // Renderer
@@ -146,6 +146,38 @@
     let bunMixer = null;
     let bunEyelids = null;
     let bunSleepiness = 0;
+    let bunRelaxation = 0;
+
+    function setBunPosture(amount) {
+      if (!bunMixer) return;
+    
+      const headAction = bunActions["RelaxHead"];
+      const loafAction = bunActions["SettleToLoaf"];
+    
+      if (!headAction || !loafAction) return;
+    
+      amount = THREE.MathUtils.clamp(amount, 0, 1);
+    
+      const action = amount <= 0.35
+        ? headAction
+        : loafAction;
+    
+      const progress = amount <= 0.35
+        ? amount / 0.35
+        : (amount - 0.35) / 0.65;
+    
+      if (action !== headAction) headAction.stop();
+      if (action !== loafAction) loafAction.stop();
+    
+      action.enabled = true;
+      action.setEffectiveWeight(1);
+      action.play();
+      action.paused = true;
+    
+      action.time = progress * action.getClip().duration;
+    
+      bunMixer.update(0);
+    }
 
     function setBunEyelids(amount) {
       if (!bunEyelids) return;
@@ -690,27 +722,14 @@
       const noseTwitch = Math.sin(time * noseSpeed) * 0.01;
       nose.position.y = 1.28 + noseTwitch;
       
-      // Realistic Bun breathing and loaf relaxation
+      // Realistic Bun breathing
       if (realisticBun && realisticBunBaseScale) {
         const breathing = Math.sin(time * 1.5) * 0.003;
       
-        const targetLoaf = isBeingPetted ? 1 : 0;
-      
-        loafAmount = THREE.MathUtils.lerp(
-          loafAmount,
-          targetLoaf,
-          0.008
-        );
-      
         realisticBun.scale.set(
-          realisticBunBaseScale.x *
-            (1 + breathing + 0.025 * loafAmount),
-      
-          realisticBunBaseScale.y *
-            (1 + breathing - 0.06 * loafAmount),
-      
-          realisticBunBaseScale.z *
-            (1 + breathing + 0.025 * loafAmount)
+          realisticBunBaseScale.x * (1 + breathing),
+          realisticBunBaseScale.y * (1 + breathing),
+          realisticBunBaseScale.z * (1 + breathing)
         );
       }
       
@@ -857,7 +876,16 @@
       if (sleepTarget === 0 && bunSleepiness < 0.001) {
         bunSleepiness = 0;
       }
+
+      // Progressive head lowering & loafing
+      bunRelaxation = THREE.MathUtils.clamp(
+        bunRelaxation +
+          (isBeingPetted ? delta / 7 : -delta / 5),
+        0,
+        1
+      );
       
+      setBunPosture(bunRelaxation);
       setBunEyelids(bunSleepiness);
       renderer.render(scene, camera);
     }
