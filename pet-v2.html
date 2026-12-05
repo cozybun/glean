@@ -145,6 +145,33 @@
     let realisticBun = null;
     let bunMixer = null;
     let bunEyelids = null;
+    let bunSleepiness = 0;
+
+    function setBunEyelids(amount) {
+      if (!bunEyelids) return;
+    
+      const influences = bunEyelids.morphTargetInfluences;
+      const stages = [0, 0.22, 0.48, 0.74, 1];
+    
+      amount = THREE.MathUtils.clamp(amount, 0, 1);
+    
+      influences.fill(0);
+    
+      for (let i = 0; i < stages.length - 1; i++) {
+        if (amount <= stages[i + 1]) {
+          const blend =
+            (amount - stages[i]) /
+            (stages[i + 1] - stages[i]);
+    
+          if (i > 0) {
+            influences[i - 1] = 1 - blend;
+          }
+    
+          influences[i] = blend;
+          break;
+        }
+      }
+    }
     let bunBody = null;
     let bunActions = {};
     const bunClock = new THREE.Clock();
@@ -811,6 +838,27 @@
       }
       const delta = Math.min(bunClock.getDelta(), 0.1);
       if (bunMixer) { bunMixer.update(delta); }
+      // Gradual sleepy eyes
+      const sleepTarget = isBeingPetted ? 1 : 0;
+      
+      bunSleepiness = THREE.MathUtils.clamp(
+        bunSleepiness +
+          (sleepTarget > bunSleepiness
+            ? delta / 3
+            : -delta / 1.8),
+        0,
+        1
+      );
+      
+      if (sleepTarget === 1 && bunSleepiness > 0.999) {
+        bunSleepiness = 1;
+      }
+      
+      if (sleepTarget === 0 && bunSleepiness < 0.001) {
+        bunSleepiness = 0;
+      }
+      
+      setBunEyelids(bunSleepiness);
       renderer.render(scene, camera);
     }
 
