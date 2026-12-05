@@ -60,7 +60,7 @@
       100
     );
 
-    camera.position.set(0, 2.5, 3.8);
+    camera.position.set(0, 2, 3);
     camera.lookAt(0, 1.3, 0);
 
     // Renderer
@@ -273,13 +273,18 @@
     
         // Stronger effect near the center of the nose
         const centerWeight = 1 - Math.min(Math.abs(baseX) / 0.045, 1);
-    
+        const xOffset =
+          Math.sin(time * 4.7) *
+          Math.sin(time * 1.3) *
+          0.0008 *
+          centerWeight *
+          (isBeingPetted ? 0.5 : 1);
         const zOffset = (wiggle + secondary) * noseWiggleAmountZ * centerWeight;
         const yOffset = wiggle * noseWiggleAmountY * centerWeight;
     
         pos.setXYZ(
           i,
-          baseX,
+          baseX + xOffset,
           baseY + yOffset,
           baseZ + zOffset
         );
