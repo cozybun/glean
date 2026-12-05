@@ -149,6 +149,7 @@
     let earVertices = [];
     let earRelaxAmount = 0;
     let loafAmount = 0;
+    let loafVertices = [];
     let noseVertices = [];
     let nosePhase = 0;
     let noseFrequency = 3;
@@ -199,6 +200,25 @@
               : null
           });        
           const positions = part.geometry.attributes.position;
+
+          // Prepare localized loaf deformation
+          for (let i = 0; i < positions.count; i++) {
+            const y = positions.getY(i);
+          
+            const weight = THREE.MathUtils.smoothstep(
+              y, 0.04, 0.24
+            );
+          
+            if (weight > 0) {
+              loafVertices.push({
+                index: i,
+                originalY: y,
+                weight
+              });
+            }
+          }
+          
+          console.log("Loaf vertices identified:", loafVertices.length);
         
           for (let i = 0; i < positions.count; i++) {
             const x = positions.getX(i);
