@@ -243,12 +243,39 @@
               weight: weight
             });
             }
-          }          
+          }
+          
           // Prepare eye deformation
           const eyeCenters = [
             { x: -0.0353, y: 0.3190, z: 0.1281 },
             { x: 0.0320, y: 0.3196, z: 0.1336 }
           ];
+
+          const uvs = part.geometry.attributes.uv;          
+          for (const center of eyeCenters) {
+            let nearestIndex = -1;
+            let nearestDistance = Infinity;
+          
+            for (let i = 0; i < positions.count; i++) {
+              const dx = positions.getX(i) - center.x;
+              const dy = positions.getY(i) - (center.y + 0.012);
+              const dz = positions.getZ(i) - center.z;
+          
+              const distance = dx * dx + dy * dy + dz * dz;
+          
+              if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestIndex = i;
+              }
+            }
+          
+            console.log("Eyelid fur sample:", {
+              eye: center.x < 0 ? "left" : "right",
+              u: uvs.getX(nearestIndex),
+              v: uvs.getY(nearestIndex),
+              distance: Math.sqrt(nearestDistance)
+            });
+          }
           
           for (let i = 0; i < positions.count; i++) {
             const x = positions.getX(i);
