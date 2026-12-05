@@ -148,6 +148,7 @@
     let earMesh = null;
     let earVertices = [];
     let earRelaxAmount = 0;
+    let loafAmount = 0;
     let noseVertices = [];
     let nosePhase = 0;
     let noseFrequency = 3;
@@ -598,16 +599,31 @@
       const noseSpeed = isBeingPetted ? 2 : 5;
       const noseTwitch = Math.sin(time * noseSpeed) * 0.01;
       nose.position.y = 1.28 + noseTwitch;
-      // Realistic Bun breathing
+      
+      // Realistic Bun breathing and loaf relaxation
       if (realisticBun && realisticBunBaseScale) {
         const breathing = Math.sin(time * 1.5) * 0.003;
       
+        const targetLoaf = isBeingPetted ? 1 : 0;
+      
+        loafAmount = THREE.MathUtils.lerp(
+          loafAmount,
+          targetLoaf,
+          0.008
+        );
+      
         realisticBun.scale.set(
-          realisticBunBaseScale.x * (1 + breathing),
-          realisticBunBaseScale.y * (1 + breathing),
-          realisticBunBaseScale.z * (1 + breathing)
+          realisticBunBaseScale.x *
+            (1 + breathing + 0.025 * loafAmount),
+      
+          realisticBunBaseScale.y *
+            (1 + breathing - 0.06 * loafAmount),
+      
+          realisticBunBaseScale.z *
+            (1 + breathing + 0.025 * loafAmount)
         );
       }
+      
       // Realistic Bun petting reaction
       if (realisticBun && realisticBunBaseRotation) {
         const lean = isBeingPetted ? 0.02 : 0;
