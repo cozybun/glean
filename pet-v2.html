@@ -60,7 +60,7 @@
       100
     );
 
-    camera.position.set(0, 2, 3);
+    camera.position.set(0, 2.5, 3.5);
     camera.lookAt(0, 1.3, 0);
 
     // Renderer
@@ -378,6 +378,31 @@
         realisticBun.position.z -= center.z;
     
         scene.add(realisticBun);
+        if (bunBody?.isMesh) {
+          earMesh = bunBody;
+          earVertices = [];
+        
+          const positions = bunBody.geometry.attributes.position;
+        
+          for (let i = 0; i < positions.count; i++) {
+            const x = positions.getX(i);
+            const y = positions.getY(i);
+        
+            if (y > 0.345 && Math.abs(x) > 0.015) {
+              const weight = THREE.MathUtils.smoothstep(
+                y, 0.345, 0.439
+              );
+        
+              earVertices.push({
+                index: i,
+                originalX: x,
+                weight: weight
+              });
+            }
+          }
+        
+          console.log("V8 ear vertices identified:", earVertices.length);
+        }
         // Prepare ear deformation
         realisticBun.traverse((part) => {
           if (!part.isMesh || part.name !== "rabbit") return;
