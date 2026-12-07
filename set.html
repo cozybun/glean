@@ -323,9 +323,8 @@
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
     }
     
-    #musicToggle:active {
-      transform: scale(0.96);
-    }
+    #musicToggle:active { transform: scale(0.96); }
+    #pet-reward-btn[hidden] { display: none !important; }
   </style>
 </head>
 
@@ -458,6 +457,17 @@
     console.warn("Supabase unavailable:", error.message);
   }
 
+  function showPetReward(target) {
+    document.getElementById("pet-reward-btn")?.remove();  
+    const button = document.createElement("a");
+    button.id = "pet-reward-btn";
+    button.href = "pet.html";
+    button.className = "set-home-btn";
+    button.textContent = "🐰 Pet Bun 🥰";
+    button.style.margin = "1.5rem auto";  
+    target.after(button);
+  }
+
   function showDailyResult(result, newlyCompleted = false) {
     cards.forEach(card => card.disabled = true);
     document.getElementById("set-board").style.display = "none";
@@ -525,13 +535,18 @@
       }
     });
     results.after(shareButton);
+    showPetReward(shareButton);
     if (newlyCompleted) {
+      document.getElementById("pet-reward-btn").hidden = true;
+    
       updateAndDisplaySetPBs(
         result.seconds,
         result.mistakes,
         timeResult,
         mistakesResult
-      );
+      ).finally(() => {
+        document.getElementById("pet-reward-btn").hidden = false;
+      });
     } else {
       loadSetPBs().then(best => {
         if (!best) return;
@@ -1230,7 +1245,9 @@
               setMistakes,
               timeResult,
               mistakesResult
-            );
+            ).finally(() => {
+              showPetReward(results);
+            });
           }
           remaining.forEach(card => {
             card.disabled = true;
