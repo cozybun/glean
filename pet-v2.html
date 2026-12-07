@@ -84,12 +84,46 @@
       font-weight: 600;
       cursor: pointer;
     }
+
+    #bun-colors {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 16px auto 4px;
+    }
+    
+    #bun-colors button {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--fur);
+      border: 2px solid #d8b4fe;
+      cursor: pointer;
+    }
+    
+    #bun-colors button[aria-pressed="true"] {
+      outline: 2px solid #9333ea;
+      outline-offset: 3px;
+    }
   </style>
 </head>
 <body>
 
   <h1> Pet Bun 🐰 </h1>
   <div id="pet-scene"></div>
+  <div id="bun-colors">
+    <button data-fur="original" aria-pressed="true"
+      style="--fur: #b28a60" aria-label="Golden"
+      title="Golden"></button>
+  
+    <button data-fur="snow" aria-pressed="false"
+      style="--fur: #f5f2ed" aria-label="White"
+      title="White"></button>
+  
+    <button data-fur="espresso" aria-pressed="false"
+      style="--fur: #352822" aria-label="Brown"
+      title="Brown"></button>
+  </div>
   <button id="bun-sound" aria-pressed="true">
     🔊
   </button>
@@ -394,6 +428,53 @@
     }
     
     let bunBody = null;
+    const furTextureLoader = new THREE.TextureLoader();
+    const bunFurTextures = {};
+    let selectedFur = "original";
+    
+    async function setBunFur(color) {
+      if (!bunBody || !bunEyelids || !bunFurTextures.original) return;    
+      selectedFur = color;
+    
+      try {
+        if (!bunFurTextures[color]) {
+          const [body, lids] = await Promise.all([
+            furTextureLoader.loadAsync(`./bun-${color}-body.jpg`),
+            furTextureLoader.loadAsync(`./bun-${color}-lids.jpg`)
+          ]);
+    
+          for (const texture of [body, lids]) {
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.flipY = false;
+          }
+    
+          bunFurTextures[color] = { body, lids };
+        }
+    
+        if (selectedFur !== color) return;    
+        bunBody.material.map = bunFurTextures[color].body;
+        bunEyelids.material.map = bunFurTextures[color].lids;    
+        bunBody.material.needsUpdate = true;
+        bunEyelids.material.needsUpdate = true;
+    
+        document.querySelectorAll("[data-fur]").forEach(button => {
+          button.setAttribute(
+            "aria-pressed",
+            button.dataset.fur === color
+          );
+        });
+        localStorage.setItem("glean_bun_fur", color);
+    
+      } catch (error) {
+        console.warn("Unable to change Bun fur:", error);
+      }
+    }
+    
+    document.querySelectorAll("[data-fur]").forEach(button => {
+      button.addEventListener("click", () => {
+        setBunFur(button.dataset.fur);
+      });
+    });
     let bunActions = {};
     const bunClock = new THREE.Clock();
     let realisticBunBaseScale = null;
@@ -418,6 +499,15 @@
         realisticBun = gltf.scene;
         bunEyelids = realisticBun.getObjectByName("RabbitEyelids");
         bunBody = realisticBun.getObjectByName("RabbitBody");
+        bunFurTextures.original = {
+          body: bunBody.material.map,
+          lids: bunEyelids.material.map
+        };
+        
+        const savedFur = localStorage.getItem("glean_bun_fur");        
+        if (["original", "snow", "espresso"].includes(savedFur)) {
+          setBunFur(savedFur);
+        }
         
         console.log("Bun eyelid morphs:", bunEyelids?.morphTargetDictionary);
         console.log("Bun body morphs:", bunBody?.morphTargetDictionary);
