@@ -72,15 +72,30 @@
       background: #ede0ff;
       border-color: #9333ea;
     }
+
+    #bun-sound {
+      margin: 12px auto;
+      background: #faf5ff;
+      color: #7e22ce;
+      border: 2px solid #d8b4fe;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
   <h1> Pet Bun 🐰 </h1>
   <div id="pet-scene"></div>
+  <button id="bun-sound" aria-pressed="true">
+    🔊
+  </button>
   <div id="mobile-controls" hidden>
     <button id="pet-mode" aria-pressed="true">
-      🖐️ Pet Bun
+      🖐️ Pet
     </button>
     <button id="rotate-mode" aria-pressed="false">
       🔄 Rotate
@@ -891,6 +906,37 @@
       );
     });
 
+    const bunPurr = new Audio("./bun-purr.mp3");
+    bunPurr.loop = true;
+    bunPurr.volume = 0;
+    bunPurr.preload = "auto";
+    
+    let bunSoundEnabled = true;
+    let purrVolume = 0;    
+    const soundButton = document.getElementById("bun-sound");
+    
+    soundButton.addEventListener("click", () => {
+      bunSoundEnabled = !bunSoundEnabled;
+    
+      soundButton.textContent = bunSoundEnabled
+        ? "🔊"
+        : "🔇";
+    
+      soundButton.setAttribute(
+        "aria-pressed", bunSoundEnabled
+      );
+    
+      if (bunSoundEnabled) {
+        bunPurr.play().catch(() => {});
+      }
+    });
+    
+    // Unlock audio after user interaction
+    renderer.domElement.addEventListener("pointerdown", () => {
+      if (bunSoundEnabled && bunPurr.paused) {
+        bunPurr.play().catch(() => {});
+      }
+    });
     let lastHeartTime = 0;
     
     function spawnBunHeart() {
@@ -1130,6 +1176,21 @@
       updateNoseWiggle(time, isBeingPetted);
       setBunPosture(bunRelaxation);
       setBunEyelids(bunSleepiness);
+      // Gentle purrs
+      const targetPurrVolume =
+        bunSoundEnabled && realisticBun && isBeingPetted
+          ? THREE.MathUtils.smoothstep(
+              bunRelaxation, 0.25, 0.95
+            ) * 0.35
+          : 0;
+      
+      purrVolume = THREE.MathUtils.lerp(
+        purrVolume,
+        targetPurrVolume,
+        1 - Math.exp(-2 * delta)
+      );
+      
+      bunPurr.volume = purrVolume;
       // Loaf hearts
       if (
         realisticBun &&
