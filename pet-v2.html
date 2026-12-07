@@ -27,12 +27,65 @@
       display: block;
       touch-action: none;
     }
+
+    #pet-scene { position: relative; }
+    
+    .bun-heart {
+      position: absolute;
+      pointer-events: none;
+      z-index: 2;
+      font-size: 18px;
+      animation: floatBunHeart 2s ease-out forwards;
+    }
+    
+    @keyframes floatBunHeart {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.6);
+      }
+      20% {
+        opacity: 1;
+      }
+      75% {
+        opacity: 0.8;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--drift), -75px) scale(1.1);
+      }
+    }
+
+    #mobile-controls { margin: 12px auto; }
+    
+    #mobile-controls button {
+      background: #faf5ff;
+      color: #7e22ce;
+      border: 2px solid #d8b4fe;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
+    #mobile-controls button[aria-pressed="true"] {
+      background: #ede0ff;
+      border-color: #9333ea;
+    }
   </style>
 </head>
 <body>
 
   <h1> Pet Bun 🐰 </h1>
   <div id="pet-scene"></div>
+  <div id="mobile-controls" hidden>
+    <button id="pet-mode" aria-pressed="true">
+      🖐️ Pet Bun
+    </button>
+    <button id="rotate-mode" aria-pressed="false">
+      🔄 Rotate
+    </button>
+  </div>
 
   <script type="importmap">
   {
@@ -85,6 +138,24 @@
     controls.minPolarAngle = Math.PI * 0.15;
     controls.maxPolarAngle = Math.PI * 0.5;
     controls.update();
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    let mobileMode = "pet";
+    
+    if (isTouchDevice) {
+      document.getElementById("mobile-controls").hidden = false;    
+      controls.enableRotate = false;
+    
+      function setMobileMode(mode) {
+        mobileMode = mode;
+        controls.enableRotate = mode === "rotate";
+    
+        document.getElementById("pet-mode").setAttribute("aria-pressed", mode === "pet");
+        document.getElementById("rotate-mode").setAttribute("aria-pressed", mode === "rotate");
+      }
+    
+      document.getElementById("pet-mode").addEventListener("click", () => setMobileMode("pet"));
+      document.getElementById("rotate-mode").addEventListener("click", () => setMobileMode("rotate"));
+    }
 
     // Lighting
     scene.add(new THREE.HemisphereLight(0xffffff, 0xc4b5a5, 2));
@@ -761,6 +832,7 @@
     
     renderer.domElement.addEventListener("pointermove", (event) => {
       if (event.pointerType === "touch" && event.buttons === 0) return;
+      if (event.pointerType === "touch" && mobileMode === "rotate") return;  // prevent petting in mobile rotate mode
       if (event.pointerType === "mouse" && event.buttons !== 0) return;
     
       const rect = renderer.domElement.getBoundingClientRect();
@@ -818,6 +890,28 @@
         container.clientHeight
       );
     });
+
+    let lastHeartTime = 0;
+    
+    function spawnBunHeart() {
+      const heart = document.createElement("span");
+      heart.className = "bun-heart";
+      heart.textContent = Math.random() < 0.5 ? "❤️" : "💗";
+      heart.setAttribute("aria-hidden", "true");
+    
+      heart.style.left = `${40 + Math.random() * 20}%`;
+      heart.style.top = `${40 + Math.random() * 10}%`;
+    
+      heart.style.setProperty(
+        "--drift",
+        `${Math.random() * 50 - 25}px`
+      );
+    
+      container.appendChild(heart);
+      heart.addEventListener("animationend", () => {
+        heart.remove();
+      }, { once: true });
+    }
 
     function animate() {
       requestAnimationFrame(animate);
@@ -1036,6 +1130,16 @@
       updateNoseWiggle(time, isBeingPetted);
       setBunPosture(bunRelaxation);
       setBunEyelids(bunSleepiness);
+      // Loaf hearts
+      if (
+        realisticBun &&
+        isBeingPetted &&
+        bunRelaxation >= 0.99 &&
+        time - lastHeartTime >= 1.5
+      ) {
+        spawnBunHeart();
+        lastHeartTime = time;
+      }
       controls.update();
       renderer.render(scene, camera);
     }
