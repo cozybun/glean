@@ -105,12 +105,34 @@
       outline: 2px solid #9333ea;
       outline-offset: 3px;
     }
+
+    #bun-sound {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      margin: 0;
+      z-index: 3;
+    }
+    
+    #bun-colors {
+      position: absolute;
+      top: 16px;
+      right: 12px;
+      margin: 0;
+      gap: 10px;
+      z-index: 3;
+    }
+    
+    #bun-colors button {
+      width: 28px;
+      height: 28px;
+    }
   </style>
 </head>
 <body>
 
   <h1> Pet Bun 🐰 </h1>
-  <div id="pet-scene"></div>
+  <div id="pet-scene">
   <div id="bun-colors">
     <button data-fur="original" aria-pressed="true"
       style="--fur: #b28a60" aria-label="Golden"
@@ -124,9 +146,11 @@
       style="--fur: #352822" aria-label="Brown"
       title="Brown"></button>
   </div>
-  <button id="bun-sound" aria-pressed="true">
+  <button id="bun-sound" aria-pressed="true"
+    aria-label="Bun sound">
     🔊
   </button>
+  </div>
   <div id="mobile-controls" hidden>
     <button id="pet-mode" aria-pressed="true">
       🖐️ Pet
@@ -164,7 +188,7 @@
     );
 
     camera.position.set(0, 2.5, 3.5);
-    camera.lookAt(0, 1.3, 0);
+    camera.lookAt(0, 1.5, 0);
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({
@@ -175,7 +199,7 @@
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.3, 0);
+    controls.target.set(0, 1.5, 0);
     
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
