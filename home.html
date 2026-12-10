@@ -1180,8 +1180,7 @@
       if (!user?.id) {
         coinHistoryCard.hidden = true;
         return;
-      }
-    
+      }    
       coinHistoryCard.hidden = false;
     
       const { data, error } = await client
@@ -1214,8 +1213,7 @@
       coinChartMode = "total_coins";
     
       totalCoinsBtn.classList.add("active");
-      currentCoinsBtn.classList.remove("active");
-    
+      currentCoinsBtn.classList.remove("active");    
       renderCoinChart();
     });
 
