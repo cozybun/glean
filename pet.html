@@ -8,7 +8,11 @@
 
   <style>
     body {
-      margin: 0;
+      width: 100%;
+      max-width: none !important;
+      box-sizing: border-box;
+      margin: 0 !important;
+      padding: 0;
       background: #faf5ff;
       font-family: system-ui, sans-serif;
       text-align: center;
@@ -92,11 +96,22 @@
       gap: 14px;
       margin: 16px auto 4px;
     }
-    
+
     #bun-colors button {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
+      appearance: none;
+      -webkit-appearance: none;
+      box-sizing: border-box !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      max-width: 36px !important;
+      max-height: 36px !important;
+      flex: 0 0 36px !important;
+      padding: 0 !important;
+      margin: 0;
+      aspect-ratio: 1 / 1;
+      border-radius: 50% !important;
       background: var(--fur);
       border: 2px solid #d8b4fe;
       cursor: pointer;
@@ -122,11 +137,6 @@
       margin: 0;
       gap: 10px;
       z-index: 3;
-    }
-    
-    #bun-colors button {
-      width: 28px;
-      height: 28px;
     }
 
     .pet-back-btn {
