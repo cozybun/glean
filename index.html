@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title> 🌞 Glean 🔮 </title>\
+  <title> 🌞 Glean 🔮 </title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -107,6 +107,52 @@
       animation: fadeIn .2s ease-out;
     }
 
+    .quick-start {
+      color: var(--dark-purple);
+      font-size: 1.15rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+    
+    .quick-start h2 { margin-bottom: 0.75rem; }
+    .quick-start p { margin: 0.5rem 0; }
+    
+    .welcome-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      margin-top: auto;
+    }
+    
+    .welcome-nav button {
+      background: transparent;
+      color: var(--dark-purple);
+      padding: 0.4rem 0.6rem;
+      font-size: 0.9rem;
+    }
+    
+    .welcome-nav button:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    
+    .welcome-dots {
+      display: flex;
+      gap: 0.5rem;
+    }
+    
+    .welcome-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--media-border);
+    }
+    
+    .welcome-dot.active {
+      background: var(--dark-purple);
+    }
+
     .hidden { display: none !important; }
 
     .actions {
@@ -170,8 +216,8 @@
 <body>
   <main class="page">
     <h1> 🐰 Glean 🔮 </h1>
-    <h2> A cozy forecasting game built with love, played every day. </h2>
-    <h2> The World's Toughest Game. Forecast Solo or with Friends </h2>
+    <h2> A forecasting game built with love, played every day. </h2>
+    <h2> Forecast the Future for Fun. Forecast Solo or with Friends </h2>
 
     <section class="media-slot" id="mediaSlot" aria-label="Media or info area">
 
@@ -179,10 +225,32 @@
         <p> Hello visitor! This game is currently in Private Alpha. Thank you for trying it! <br>
         <br> I'm a solo dev aiming to polish and push updates. Please be patient and stay tuned 😊 </p>
       </div>
+      <div id="quickStartPanel" class="quick-start hidden">
+        <h2> Quick Start </h2>
+      
+        <p> 🔮 Choose Finance or Temps on Home and save a forecast to create a new account </p>
+        <p> 🎯 Check your scores and make new forecasts every day </p>
+        <p> 🎮 Play fun minigames while waiting for results </p>
+        <p> 🏆 Earn coins, build your streak, and compete with animal rivals </p>
+      </div>
       <div id="learnPanel" class="learn-text">
         <p> Make forecasts for everyday events and get simple shareable scores of your accuracy. <br>
         <br> Play this game to compete socially, win cute prizes, and build better forecasting skills. <br>
         <br> Click <strong> Try </strong> to start your Glean forecasting journey 😊 </p>
+      </div>
+      <div class="welcome-nav" id="welcomeNav">
+        <button type="button" id="prevWelcomeBtn" disabled>
+          &lt; Back
+        </button>
+      
+        <div class="welcome-dots" aria-hidden="true">
+          <span class="welcome-dot active" id="welcomeDot0"></span>
+          <span class="welcome-dot" id="welcomeDot1"></span>
+        </div>
+      
+        <button type="button" id="nextWelcomeBtn">
+          Next &gt;
+        </button>
       </div>
     </section>
 
@@ -239,23 +307,57 @@
     const tryBtn = document.getElementById("tryBtn");
     const learnPanel = document.getElementById("learnPanel");
     const alphaNotice = document.getElementById("alphaNotice");
-    alphaNotice.classList.remove("hidden");
-
+    const quickStartPanel = document.getElementById("quickStartPanel");
+    
+    const welcomeNav = document.getElementById("welcomeNav");
+    const prevWelcomeBtn = document.getElementById("prevWelcomeBtn");
+    const nextWelcomeBtn = document.getElementById("nextWelcomeBtn");
+    
+    const welcomeDot0 = document.getElementById("welcomeDot0");
+    const welcomeDot1 = document.getElementById("welcomeDot1");
+    
+    let welcomePage = 0;
+    
+    function showWelcomePage(page) {
+      welcomePage = page;
+    
+      alphaNotice.classList.toggle("hidden", page !== 0);
+      quickStartPanel.classList.toggle("hidden", page !== 1);
+    
+      prevWelcomeBtn.disabled = page === 0;
+      nextWelcomeBtn.disabled = page === 1;
+    
+      welcomeDot0.classList.toggle("active", page === 0);
+      welcomeDot1.classList.toggle("active", page === 1);
+    }
+    
+    prevWelcomeBtn.addEventListener("click", () => {
+      showWelcomePage(0);
+    });
+    
+    nextWelcomeBtn.addEventListener("click", () => {
+      showWelcomePage(1);
+    });
+    
     learnBtn.addEventListener("click", () => {
       const isShowing = learnPanel.classList.toggle("visible");
-      alphaNotice.classList.toggle("hidden", isShowing);
+    
+      welcomeNav.classList.toggle("hidden", isShowing);
       learnBtn.textContent = isShowing ? "Hide About" : "About";
+    
+      if (isShowing) {
+        alphaNotice.classList.add("hidden");
+        quickStartPanel.classList.add("hidden");
+      } else {
+        showWelcomePage(welcomePage);
+      }
     });
-
+    
     tryBtn.addEventListener("click", () => {
-      learnPanel.classList.remove("visible");
-      alphaNotice.classList.remove("hidden");
-      learnBtn.textContent = "About";
-
-      setTimeout(() => {
-        window.location.href = "home";
-      }, 100);
+      window.location.href = "home";
     });
+    
+    showWelcomePage(0);
   </script>
 </body>
 </html>
