@@ -198,7 +198,362 @@
     import * as THREE from "three";
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    // Dimensions and exclusion zones are fitted to bun's local coordinates
+    function groom(x, y, z, random, out) {
+      const smooth = THREE.MathUtils.smoothstep;
+      const eye = Math.hypot((z - 0.126) / 0.019, (y - 0.317) / 0.017);
+      const nose = Math.hypot(x / 0.015, (y - 0.279) / 0.019);
+      const head = smooth(y + 0.34 * (z - 0.07), 0.215, 0.278);
+      const ear = smooth(y, 0.348, 0.379);
+      const tail = 1 - smooth(z, -0.133, -0.098);
+      const foot = 1 - smooth(y, 0.011, 0.056);
+      const chest = smooth(z, 0.04, 0.125) * (1 - head);
+      const faceMask = smooth(eye, 1.02, 1.4) * (z > 0.159 ? smooth(nose, 0.55, 1.28) : 1);
+      const bodyLength = 0.0105 + 0.0017 * chest + 0.0015 * tail;
+      const faceLength = 0.0049 - 0.0027 * smooth(z, 0.132, 0.177);
+      let length = THREE.MathUtils.lerp(bodyLength, faceLength, head);
+      length = THREE.MathUtils.lerp(length, 0.0021, ear);
+      length *= (1 - 0.74 * foot) * smooth(y, 0.001, 0.006) * faceMask;
+      // Longer guard hairs sit above a shorter, denser undercoat
+      length *= (0.64 + 0.61 * random()) * (random() < 0.065 ? 1.45 : 1);
+      const side = Math.tanh(36 * x);
+      const wave = Math.sin(111 * x + 55 * z) * Math.cos(85 * y - 23 * z);
+      const dx = side * (0.2 + 0.19 * head) + 0.12 * wave;
+      const dy =
+        -0.66 -
+        0.44 * chest +
+        0.28 * head +
+        1.44 * ear +
+        0.39 * tail +
+        0.12 * Math.sin(107 * z + 49 * x);
+      const dz = -0.89 + 0.62 * chest + 0.48 * ear + 0.13 * wave;
+      out.set(dx, dy, dz, length);
+    }
+
+    // Each root is sampled once in a triangle. The same barycentric weights are used for each pose, so no closest-surface search is needed during animation.
+    function makeCoat(body, count, motionWeights) {
+      const source = body.geometry;
+      const { position, normal, uv } = source.attributes;
+      const indices = source.index.array;
+      const posMorph = source.morphAttributes.position;
+      const normMorph = source.morphAttributes.normal;
+      if (!source.morphTargetsRelative || posMorph?.length !== 3 || normMorph?.length !== 3) {
+        throw new Error(
+          "This groom expects bun-v8 with three relative body position and normal morphs",
+        );
+      }
+      let seed = 107337;
+      function random() {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+      const a = new THREE.Vector3(),
+        b = new THREE.Vector3(),
+        c = new THREE.Vector3();
+      const areas = new Float64Array(indices.length / 3);
+      let total = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        a.fromBufferAttribute(position, indices[i]);
+        b.fromBufferAttribute(position, indices[i + 1]).sub(a);
+        c.fromBufferAttribute(position, indices[i + 2]).sub(a);
+        total += b.cross(c).length();
+        areas[i / 3] = total;
+      }
+      const geo = new THREE.InstancedBufferGeometry();
+      // Batching 256 ribbons per instance avoids issuing a tiny instance for every hair
+      const vertices = [],
+        indicesPerBatch = [];
+      for (let i = 0; i < 256; i++) {
+        const j = i * 5;
+        vertices.push(-1, 0, 0, 1, 0, 0, -1, 0.48, 0, 1, 0.48, 0, 0, 1, 0);
+        indicesPerBatch.push(j, j + 1, j + 2, j + 2, j + 1, j + 3, j + 2, j + 3, j + 4);
+      }
+      geo.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+      geo.setIndex(indicesPerBatch);
+      const batches = Math.ceil(count / 256);
+      const packed = new Float32Array(batches * 256 * 32);
+      const touchArray = new Float32Array(batches * 256 * 4);
+      const motionArray = new Float32Array(batches * 256 * 4);
+      function dataTexture(array, width) {
+        const texture = new THREE.DataTexture(array, width, batches, THREE.RGBAFormat, THREE.FloatType);
+        texture.needsUpdate = true;
+        return texture;
+      }
+      const roots = new Float32Array(3 * count);
+      const samples = [position.array, normal.array];
+      for (let i = 0; i < 3; i++) samples.push(posMorph[i].array, normMorph[i].array);
+      const groomInfo = new THREE.Vector4();
+      const uvs = uv.array;
+      for (let i = 0; i < count; i++) {
+        const target = random() * total;
+        let left = 0,
+          right = areas.length - 1;
+        while (left < right) {
+          const mid = (left + right) >>> 1;
+          if (areas[mid] < target) left = mid + 1;
+          else right = mid;
+        }
+        const ia = indices[left * 3],
+          ib = indices[left * 3 + 1],
+          ic = indices[left * 3 + 2];
+        const q = Math.sqrt(random()),
+          wa = 1 - q,
+          wb = q * random(),
+          wc = q - wb;
+        const j = 3 * i,
+          start = 32 * i,
+          k = start + 24;
+        for (let m = 0; m < samples.length; m++) {
+          const src = samples[m];
+          for (let axis = 0; axis < 3; axis++) {
+            packed[start + 3 * m + axis] =
+              src[ia * 3 + axis] * wa + src[ib * 3 + axis] * wb + src[ic * 3 + axis] * wc;
+          }
+        }
+        roots[j] = packed[start];
+        roots[j + 1] = packed[start + 1];
+        roots[j + 2] = packed[start + 2];
+        // Interpolate the same ear and nose masks as the live body deformation.
+        for (let axis = 0; axis < 3; axis++) {
+          motionArray[4 * i + axis] =
+            motionWeights[ia * 3 + axis] * wa +
+            motionWeights[ib * 3 + axis] * wb +
+            motionWeights[ic * 3 + axis] * wc;
+        }
+        for (let axis = 0; axis < 2; axis++) {
+          packed[k + axis] =
+            uvs[ia * 2 + axis] * wa + uvs[ib * 2 + axis] * wb + uvs[ic * 2 + axis] * wc;
+        }
+        packed[k + 2] = random();
+        packed[k + 3] = random();
+        groom(roots[j], roots[j + 1], roots[j + 2], random, groomInfo);
+        groomInfo.toArray(packed, k + 4);
+      }
+      geo.instanceCount = batches;
+      return {
+        geo,
+        roots,
+        rootData: dataTexture(packed, 2048),
+        touchData: dataTexture(touchArray, 256),
+        motionData: dataTexture(motionArray, 256),
+      };
+    }
+
+    const vertexShader = /* glsl */ `
+          uniform highp sampler2D rootData, touchData, motionData;
+          uniform vec2 earOffsets;
+          uniform vec3 noseOffset;
+          vec4 readRoot(int i, int offset) {
+            return texelFetch(rootData,ivec2(8*i+offset,gl_InstanceID),0);
+          }
+          uniform vec3 pose;
+          uniform sampler2D coatMap;
+          uniform float clockSec, viewPixels;
+          varying vec3 hairColor;
+          varying float opacity;
+          vec3 unit(vec3 a){return a * inversesqrt(max(1.e-10,dot(a,a)));}
+          void main(){
+            int i=gl_VertexID/5;
+            vec4 a=readRoot(i,0), b=readRoot(i,1), c=readRoot(i,2);
+            vec4 d=readRoot(i,3), e=readRoot(i,4), g=readRoot(i,5);
+            vec3 root=a.xyz, coatNormal=vec3(a.w,b.xy);
+            vec3 dp0=vec3(b.zw,c.x), dn0=c.yzw;
+            vec3 dp1=d.xyz, dn1=vec3(d.w,e.xy);
+            vec3 dp2=vec3(e.zw,g.x), dn2=g.yzw;
+            vec4 rootUVSeed=readRoot(i,6), flow=readRoot(i,7);
+            vec4 touch=texelFetch(touchData,ivec2(i,gl_InstanceID),0);
+            float t=position.y;
+            float h=rootUVSeed.z;
+            float f=rootUVSeed.w;
+            vec3 p=root+dp0*pose.x+dp1*pose.y+dp2*pose.z;
+            vec3 n=unit(coatNormal+dn0*pose.x+dn1*pose.y+dn2*pose.z);
+            vec3 motion=texelFetch(motionData,ivec2(i,gl_InstanceID),0).xyz;
+            p.x+=dot(motion.xy,earOffsets);
+            p+=motion.z*noseOffset;
+            vec3 viewN=unit(normalMatrix*n);
+            vec3 rootView=(modelViewMatrix*vec4(p,1.)).xyz;
+            if(dot(viewN,unit(-rootView))<-.48 || flow.w<.00010) {
+              gl_Position=vec4(2.,2.,2.,1.);
+              hairColor=vec3(0.); opacity=0.;
+              return;
+            }
+            vec3 tangent=unit(flow.xyz-n*dot(n,flow.xyz));
+            vec3 across=cross(n,tangent);
+            tangent=unit(tangent+across*((f-.5)*.54+(h-.5)*.13));
+            float age=max(0.,clockSec-touch.w);
+            float strength=exp(-age*1.85)*(1.-smoothstep(2.4,3.,age));
+            vec3 brush=touch.xyz*strength;
+            float pressure=min(1.,length(brush));
+            vec3 stroke=unit(brush-n*dot(n,brush));
+            float loft=.52+.21*h;
+            vec3 start=n*loft+tangent*.54;
+            vec3 end=tangent*.99+across*(h-.5)*.2+n*.035;
+            vec3 underFinger=stroke*1.38+n*.035;
+            vec3 bend=mix(start,end,.67*t);
+            bend=mix(bend,underFinger,pressure*(.52+.48*t));
+            float len=flow.w;
+            vec3 path=p+len*t*bend-n*min(.00016,.06*len);
+            path.y=max(.0001,path.y);
+            vec4 mv=modelViewMatrix*vec4(path,1.);
+            vec3 dir=mat3(modelViewMatrix)*mix(mix(start,end,min(t*1.34,1.)),underFinger,pressure);
+            vec3 ribbon=unit(cross(dir,unit(-mv.xyz)));
+            float pixel=2.*max(.001,-mv.z)/(projectionMatrix[1][1]*viewPixels);
+            float scale=length(modelViewMatrix[0].xyz);
+            float diameter=(.00019+.00019*h)*scale;
+            float diameterPx=diameter/pixel;
+            float width=max(diameter,1.06*pixel);
+            mv.xyz+=ribbon*width*.5*position.x*(1.-.46*t);
+            gl_Position=projectionMatrix*mv;
+            vec3 viewDir=unit(-mv.xyz);
+            float rim=pow(1.-abs(dot(viewN,viewDir)),2.);
+            vec3 key=unit(mat3(viewMatrix)*vec3(2.,4.,3.));
+            float diffuse=.67+.46*max(0.,dot(viewN,key))+.14*max(0.,viewN.y);
+            vec3 albedo=texture2D(coatMap,rootUVSeed.xy).rgb;
+            float variation=.73+.46*f+.27*h*h;
+            float comb=1.+pressure*(.38*dot(stroke,tangent)-.15);
+            hairColor=albedo*diffuse*variation*(.84+.34*t)*comb;
+            hairColor+=vec3(.095,.073,.048)*rim*(.3+.7*t);
+            opacity=clamp(diameterPx/1.06,.29,1.)*smoothstep(.0,.0016,len);
+          }
+        `;
+    const fragmentShader = /* glsl */ `
+          varying vec3 hairColor;
+          varying float opacity;
+          void main(){
+            if(opacity<.06)discard;
+            gl_FragColor=vec4(hairColor,opacity);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `;
+
+    function attachRabbitFur(body, count, motionWeights, earOffsets, noseOffset) {
+      const radius = 0.034;
+      if (!body?.isMesh || !body.material.map) throw new Error("Expected a textured RabbitBody mesh.");
+      const { geo, roots, rootData, touchData, motionData } = makeCoat(body, count, motionWeights);
+      const uniforms = {
+        rootData: { value: rootData },
+        touchData: { value: touchData },
+        motionData: { value: motionData },
+        earOffsets: { value: earOffsets },
+        noseOffset: { value: noseOffset },
+        pose: { value: new THREE.Vector3() },
+        clockSec: { value: 0 },
+        viewPixels: { value: 800 },
+        coatMap: { value: body.material.map },
+      };
+      const mat = new THREE.ShaderMaterial({
+        vertexShader,
+        fragmentShader,
+        uniforms,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        forceSinglePass: true,
+      });
+      const coat = new THREE.Mesh(geo, mat);
+      coat.name = "InteractiveCoat";
+      coat.raycast = () => {};
+      coat.frustumCulled = false;
+      body.add(coat);
+      // Give strokes a stable coordinate system even when the nose is twitching.
+      const positions = body.geometry.attributes.position.clone();
+      const previous = new THREE.Vector3(),
+        lastHit = new THREE.Vector3();
+      const rest = new THREE.Vector3(),
+        point = new THREE.Vector3(),
+        direction = new THREE.Vector3();
+      const inverse = new THREE.Matrix4(),
+        raycaster = new THREE.Raycaster();
+      const size = new THREE.Vector2();
+      let active = false,
+        lastTime = -100;
+      const hits = [];
+      function pick(ndc, camera) {
+        camera.updateMatrixWorld();
+        body.updateWorldMatrix(true, false);
+        raycaster.setFromCamera(ndc, camera);
+        hits.length = 0;
+        raycaster.intersectObject(body, false, hits);
+        return hits[0];
+      }
+      function brush(hit, seconds) {
+        if (!hit) {
+          active = false;
+          return 0;
+        }
+        const { face, barycoord } = hit;
+        THREE.Triangle.getInterpolatedAttribute(positions, face.a, face.b, face.c, barycoord, rest);
+        inverse.copy(body.matrixWorld).invert();
+        point.copy(hit.point).applyMatrix4(inverse);
+        if (!active || rest.distanceToSquared(previous) > 0.012 || seconds - lastTime > 1.5) {
+          previous.copy(rest);
+          lastHit.copy(point);
+          active = true;
+          lastTime = seconds;
+          return 0;
+        }
+        direction.subVectors(point, lastHit);
+        const travel = direction.length();
+        if (travel < 0.0002) return 0;
+        direction.normalize();
+        const ax = previous.x,
+          ay = previous.y,
+          az = previous.z;
+        const dx = rest.x - ax,
+          dy = rest.y - ay,
+          dz = rest.z - az;
+        const inv = 1 / Math.max(1e-10, dx * dx + dy * dy + dz * dz);
+        const r2 = radius * radius,
+          array = touchData.image.data;
+        let changed = 0;
+        for (let i = 0; i < count; i++) {
+          const j = 3 * i,
+            k = 4 * i;
+          let x = roots[j] - ax,
+            y = roots[j + 1] - ay,
+            z = roots[j + 2] - az;
+          const u = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) * inv));
+          x -= dx * u;
+          y -= dy * u;
+          z -= dz * u;
+          const d2 = x * x + y * y + z * z;
+          if (d2 >= r2) continue;
+          const w = 1 - d2 / r2;
+          const amount = w * w * (3 - 2 * w) * (1 - Math.exp(-travel * 295));
+          const old = (1 - amount) * Math.exp(-1.85 * Math.max(0, seconds - array[k + 3]));
+          array[k] = array[k] * old + direction.x * amount;
+          array[k + 1] = array[k + 1] * old + direction.y * amount;
+          array[k + 2] = array[k + 2] * old + direction.z * amount;
+          array[k + 3] = seconds;
+          changed++;
+        }
+        if (changed) touchData.needsUpdate = true;
+        previous.copy(rest);
+        lastHit.copy(point);
+        lastTime = seconds;
+        return changed;
+      }
+      return {
+        mesh: coat,
+        pick,
+        brush,
+        release() {
+          active = false;
+        },
+        update(renderer, seconds) {
+          uniforms.coatMap.value = body.material.map;
+          uniforms.clockSec.value = seconds;
+          uniforms.pose.value.fromArray(body.morphTargetInfluences);
+          uniforms.viewPixels.value = renderer.getDrawingBufferSize(size).y;
+        },
+      };
+    }
+
     const container = document.getElementById("pet-scene");
+    let rabbitFur = null;
+    const earOffsets = new THREE.Vector2();
+    const noseOffset = new THREE.Vector3();
 
     // Scene
     const scene = new THREE.Scene();
@@ -216,10 +571,7 @@
     camera.lookAt(0, 1.5, 0);
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true
-    });
-
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
@@ -227,8 +579,7 @@
     controls.target.set(0, 1.5, 0);
     
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    
+    controls.dampingFactor = 0.08;    
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.rotateSpeed = 0.6;
@@ -244,6 +595,7 @@
       controls.enableRotate = false;
     
       function setMobileMode(mode) {
+        endStroke();
         mobileMode = mode;
         controls.enableRotate = mode === "rotate";
     
@@ -257,7 +609,6 @@
 
     // Lighting
     scene.add(new THREE.HemisphereLight(0xffffff, 0xc4b5a5, 2));
-
     const light = new THREE.DirectionalLight(0xffffff, 3);
     light.position.set(3, 5, 4);
     scene.add(light);
@@ -279,7 +630,6 @@
       part.position.set(x, y, z);
       part.scale.set(sx, sy, sz);
       bun.add(part);
-
       return part;
     }
 
@@ -383,8 +733,7 @@
       const influences = bunEyelids.morphTargetInfluences;
       const stages = [0, 0.22, 0.48, 0.74, 1];
     
-      amount = THREE.MathUtils.clamp(amount, 0, 1);
-    
+      amount = THREE.MathUtils.clamp(amount, 0, 1);    
       influences.fill(0);
     
       for (let i = 0; i < stages.length - 1; i++) {
@@ -448,6 +797,11 @@
     
       const wiggle = Math.sin(time * noseWiggleSpeed);
       const secondary = Math.sin(time * noseWiggleSpeed * 2.0) * 0.35;
+      noseOffset.set(
+        Math.sin(time * 4.7) * Math.sin(time * 1.3) * 0.0008 * (isBeingPetted ? 0.5 : 1),
+        wiggle * noseWiggleAmountY,
+        (wiggle + secondary) * noseWiggleAmountZ
+      );
     
       for (const i of noseVertexIndices) {
         const baseX = rabbitBodyBasePositions[i * 3];
@@ -456,23 +810,14 @@
     
         // Stronger effect near the center of the nose
         const centerWeight = 1 - Math.min(Math.abs(baseX) / 0.045, 1);
-        const xOffset =
-          Math.sin(time * 4.7) *
-          Math.sin(time * 1.3) *
-          0.0008 *
-          centerWeight *
-          (isBeingPetted ? 0.5 : 1);
-        const zOffset = (wiggle + secondary) * noseWiggleAmountZ * centerWeight;
-        const yOffset = wiggle * noseWiggleAmountY * centerWeight;
-    
         pos.setXYZ(
           i,
-          baseX + xOffset,
-          baseY + yOffset,
-          baseZ + zOffset
+          baseX + noseOffset.x * centerWeight,
+          baseY + noseOffset.y * centerWeight,
+          baseZ + noseOffset.z * centerWeight
         );
       }
-    
+
       pos.needsUpdate = true;
     }
     
@@ -512,7 +857,9 @@
             button.dataset.fur === color
           );
         });
-        localStorage.setItem("glean_bun_fur", color);
+        try {
+          localStorage.setItem("glean_bun_fur", color);
+        } catch {} // The selected colour still applies for the current session
     
       } catch (error) {
         console.warn("Unable to change Bun fur:", error);
@@ -553,7 +900,10 @@
           lids: bunEyelids.material.map
         };
         
-        const savedFur = localStorage.getItem("glean_bun_fur");        
+        let savedFur = null;
+        try {
+          savedFur = localStorage.getItem("glean_bun_fur");
+        } catch {} // Storage is optional for the current session
         if (["original", "snow", "espresso"].includes(savedFur)) {
           setBunFur(savedFur);
         }
@@ -640,7 +990,19 @@
             }
           }
         
-          console.log("V8 ear vertices identified:", earVertices.length);
+          // Build the full coat after centering, before any procedural motion
+          const motionWeights = new Float32Array(positions.count * 3);
+          for (const vertex of earVertices) {
+            const side = vertex.originalX < 0 ? 0 : 1;
+            motionWeights[3 * vertex.index + side] = vertex.weight;
+          }
+          for (const i of noseVertexIndices) {
+            motionWeights[3 * i + 2] = 1 - Math.min(Math.abs(positions.getX(i)) / 0.045, 1);
+          }
+          rabbitFur = attachRabbitFur(
+            bunBody, isTouchDevice ? 94000 : 205000,
+            motionWeights, earOffsets, noseOffset
+          );
         }
         // Prepare ear deformation
         realisticBun.traverse((part) => {
@@ -979,61 +1341,65 @@
       }
     );
 
-    // Petting detection
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();    
+    // Mouse hover strokes the coat. Dragging the mouse rotates the camera.
+    // A touch or pen stroke only pets while the mobile Pet mode is active.
+    const pointer = new THREE.Vector2();
     let lastPetTime = 0;
-    
-    renderer.domElement.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch" && event.buttons === 0) return;
-      if (event.pointerType === "touch" && mobileMode === "rotate") return;  // prevent petting in mobile rotate mode
-      if (event.pointerType === "mouse" && event.buttons !== 0) return;
-    
-      const rect = renderer.domElement.getBoundingClientRect();
-    
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    
-      raycaster.setFromCamera(pointer, camera);
-    
-      const hits = raycaster.intersectObject(
-        realisticBun || head,
-        true
-      );   
-      if (hits.length > 0) {
-        const now = performance.now();
-    
-        if (now - lastPetTime > 200) {
-          lastPetTime = now;
-          console.log("I'm petting the bun! 🐰💕");
-        }
-      }
-    });
+    let pendingStroke = false;
+    let strokePointer = null;
 
-    // Temporary anatomy inspection
-    renderer.domElement.addEventListener("click", (event) => {
-      if (!realisticBun) return;
-    
-      const rect = renderer.domElement.getBoundingClientRect();
-    
-      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    
-      raycaster.setFromCamera(pointer, camera);
-    
-      const hits = raycaster.intersectObject(realisticBun, true);
-    
-      if (hits.length > 0) {
-        const point = hits[0].object.worldToLocal(
-          hits[0].point.clone()
-        );
-    
-      console.log(
-        `Bun anatomy: x=${point.x.toFixed(4)}, y=${point.y.toFixed(4)}, z=${point.z.toFixed(4)}`
-      );
+    function petAtPointer() {
+      if (!pendingStroke || !rabbitFur) return;
+      pendingStroke = false;
+      const hit = rabbitFur.pick(pointer, camera);
+      const now = performance.now();
+      rabbitFur.brush(hit, now / 1000);
+      if (hit) lastPetTime = now;
+    }
+
+    function endStroke(event) {
+      if (event && event.pointerId !== strokePointer) return;
+      petAtPointer();
+      strokePointer = null;
+      rabbitFur?.release();
+    }
+
+    function trackPet(event) {
+      if (!rabbitFur || !event.isPrimary) return;
+      const valid = event.pointerType === "mouse"
+        ? event.buttons === 0
+        : mobileMode === "pet" && event.buttons !== 0;
+      if (!valid) {
+        endStroke(event);
+        return;
       }
-    });
-    
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        1 - ((event.clientY - rect.top) / rect.height) * 2
+      );
+      if (strokePointer !== event.pointerId) {
+        rabbitFur.release();
+        strokePointer = event.pointerId;
+        // Preserve the first point of a fast stroke before coalescing moves.
+        const firstHit = rabbitFur.pick(pointer, camera);
+        const now = performance.now();
+        rabbitFur.brush(firstHit, now / 1000);
+        if (firstHit && event.type === "pointermove") lastPetTime = now;
+        return;
+      }
+      pendingStroke = true;
+    }
+
+    const canvas = renderer.domElement;
+    canvas.addEventListener("pointerdown", trackPet);
+    canvas.addEventListener("pointermove", trackPet);
+    for (const eventName of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) {
+      canvas.addEventListener(eventName, endStroke);
+    }
+    window.addEventListener("blur", () => endStroke());
+
     // Responsive sizing
     window.addEventListener("resize", () => {
       camera.aspect = container.clientWidth / container.clientHeight;
@@ -1101,6 +1467,8 @@
     function animate() {
       requestAnimationFrame(animate);
     
+      petAtPointer();
+
       // relaxing eyes during petting
       const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 5000;    
       const targetEyeScale = isBeingPetted ? 0.015 : 0.12;
@@ -1178,25 +1546,19 @@
         const rightTwitch = Math.pow(Math.max(0, Math.sin(time * 0.83 + 2)), 20) * 0.0025;
         const alertness = 1 - bunRelaxation;
         
+        earOffsets.set(
+          -(earRelaxAmount + leftTwitch * alertness),
+          earRelaxAmount + rightTwitch * alertness
+        );
         for (const vertex of earVertices) {
-          const direction = Math.sign(vertex.originalX);
-        
-          const twitch = direction < 0
-            ? leftTwitch
-            : rightTwitch;
-        
-          positions.setX(
-            vertex.index,
-            vertex.originalX +
-              direction * vertex.weight *
-              (earRelaxAmount + twitch * alertness)
-          );
+          const offset = vertex.originalX < 0 ? earOffsets.x : earOffsets.y;
+          positions.setX(vertex.index, vertex.originalX + vertex.weight * offset);
         }
-      
+
         positions.needsUpdate = true;
       }
       
-      // Realistic Bun nose wiggles
+      // Realistic nose wiggles
       if (earMesh && noseVertices.length > 0) {
         const targetFrequency = isBeingPetted ? 1.5 : 3;
       
@@ -1255,15 +1617,14 @@
         positions.needsUpdate = true;
       }
       
-      // Artificial sleepy eyelid animation
+      // Sleepy eyelid animation
       const eyelidNow = performance.now();
       const eyelidDelta = Math.min(
         (eyelidNow - eyelidLastTime) / 1000,
         0.1
       );
       
-      eyelidLastTime = eyelidNow;
-      
+      eyelidLastTime = eyelidNow;      
       const eyelidTarget = isBeingPetted ? 1 : 0;
       
       eyeCloseAmount = THREE.MathUtils.lerp(
@@ -1285,24 +1646,11 @@
       const delta = Math.min(bunClock.getDelta(), 0.1);
       if (bunMixer) { bunMixer.update(delta); }
       // Gradual sleepy eyes
-      const sleepTarget = isBeingPetted ? 1 : 0;
-      
       bunSleepiness = THREE.MathUtils.clamp(
-        bunSleepiness +
-          (sleepTarget > bunSleepiness
-            ? delta / 3
-            : -delta / 1.8),
+        bunSleepiness + (isBeingPetted ? delta / 3 : -delta / 1.8),
         0,
         1
       );
-      
-      if (sleepTarget === 1 && bunSleepiness > 0.999) {
-        bunSleepiness = 1;
-      }
-      
-      if (sleepTarget === 0 && bunSleepiness < 0.001) {
-        bunSleepiness = 0;
-      }
 
       // Progressive head lowering & loafing
       bunRelaxation = THREE.MathUtils.clamp(
@@ -1341,11 +1689,11 @@
         lastHeartTime = time;
       }
       controls.update();
+      rabbitFur?.update(renderer, time);
       renderer.render(scene, camera);
     }
 
     animate();
-
     console.log("Bun successfully loaded! 🐰");
   </script>
 
