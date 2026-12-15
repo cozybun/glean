@@ -34,7 +34,7 @@
     }
 
     #pet-scene { position: relative; }
-    
+
     .bun-heart {
       position: absolute;
       pointer-events: none;
@@ -42,7 +42,7 @@
       font-size: 18px;
       animation: floatBunHeart 2s ease-out forwards;
     }
-    
+
     @keyframes floatBunHeart {
       0% {
         opacity: 0;
@@ -60,8 +60,19 @@
       }
     }
 
+    #bun-poses {
+      display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:14px auto 0;
+    }
+    #bun-poses button {
+      cursor:pointer; color:#7020ab; border:1px solid #d8b4fe; border-radius:18px;
+      background:#fffaff; padding:9px clamp(9px,3vw,18px); font:600 15px system-ui;
+      min-height:40px; width:auto; margin:0;
+    }
+    #bun-poses button[aria-pressed="true"] { color:white; background:#7e22ce; border-color:#7e22ce; }
+    #bun-poses button:disabled { opacity:.5; cursor:wait; }
+    #bun-status { color:#76449b; font:14px system-ui; margin:9px 12px; }
     #mobile-controls { margin: 12px auto; }
-    
+
     #mobile-controls button {
       background: #faf5ff;
       color: #7e22ce;
@@ -72,7 +83,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    
+
     #mobile-controls button[aria-pressed="true"] {
       background: #ede0ff;
       border-color: #9333ea;
@@ -116,7 +127,7 @@
       border: 2px solid #d8b4fe;
       cursor: pointer;
     }
-    
+
     #bun-colors button[aria-pressed="true"] {
       outline: 2px solid #9333ea;
       outline-offset: 3px;
@@ -129,7 +140,7 @@
       margin: 0;
       z-index: 3;
     }
-    
+
     #bun-colors {
       position: absolute;
       top: 16px;
@@ -149,7 +160,7 @@
       font-weight: 800;
       text-decoration: none;
     }
-    
+
     .pet-back-btn:hover { background: var(--dark-purple, #7e22ce); }
   </style>
 </head>
@@ -161,11 +172,11 @@
     <button data-fur="original" aria-pressed="true"
       style="--fur: #b28a60" aria-label="Golden"
       title="Golden"></button>
-  
+
     <button data-fur="snow" aria-pressed="false"
       style="--fur: #f5f2ed" aria-label="White"
       title="White"></button>
-  
+
     <button data-fur="espresso" aria-pressed="false"
       style="--fur: #352822" aria-label="Brown"
       title="Brown"></button>
@@ -175,6 +186,13 @@
     🔊
   </button>
   </div>
+  <div id="bun-poses" role="group" aria-label="Bun’s pose">
+    <button data-pose="sit" aria-pressed="true" disabled>Sit</button>
+    <button data-pose="loaf" aria-pressed="false" disabled>Loaf</button>
+    <button data-pose="flop" aria-pressed="false" disabled>Flop</button>
+    <button data-pose="sploot" aria-pressed="false" disabled>Sploot</button>
+  </div>
+  <p id="bun-status" role="status">Getting Bun ready…</p>
   <div id="mobile-controls" hidden>
     <button id="pet-mode" aria-pressed="true">
       🖐️ Pet
@@ -198,7 +216,7 @@
     import * as THREE from "three";
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-    // Dimensions and exclusion zones are fitted to bun's local coordinates
+    // Dimensions and exclusion zones are fitted to bun-v16's local coordinates in meters
     function groom(x, y, z, random, out) {
       const smooth = THREE.MathUtils.smoothstep;
       const eye = Math.hypot((z - 0.126) / 0.019, (y - 0.317) / 0.017);
@@ -214,7 +232,7 @@
       let length = THREE.MathUtils.lerp(bodyLength, faceLength, head);
       length = THREE.MathUtils.lerp(length, 0.0021, ear);
       length *= (1 - 0.74 * foot) * smooth(y, 0.001, 0.006) * faceMask;
-      // Longer guard hairs sit above a shorter, denser undercoat
+      // Longer guard hairs sit above a shorter, denser undercoat.
       length *= (0.64 + 0.61 * random()) * (random() < 0.065 ? 1.45 : 1);
       const side = Math.tanh(36 * x);
       const wave = Math.sin(111 * x + 55 * z) * Math.cos(85 * y - 23 * z);
@@ -230,16 +248,16 @@
       out.set(dx, dy, dz, length);
     }
 
-    // Each root is sampled once in a triangle. The same barycentric weights are used for each pose, so no closest-surface search is needed during animation.
+    // Each root is sampled once in a triangle. The same barycentric weights are used for every pose, so no closest-surface search is needed during animation.
     function makeCoat(body, count, motionWeights) {
       const source = body.geometry;
       const { position, normal, uv } = source.attributes;
       const indices = source.index.array;
       const posMorph = source.morphAttributes.position;
       const normMorph = source.morphAttributes.normal;
-      if (!source.morphTargetsRelative || posMorph?.length !== 3 || normMorph?.length !== 3) {
+      if (!source.morphTargetsRelative || posMorph?.length !== 6 || normMorph?.length !== 6) {
         throw new Error(
-          "This groom expects bun-v8 with three relative body position and normal morphs",
+          "This groom expects bun-v16 with six relative body position and normal morphs.",
         );
       }
       let seed = 107337;
@@ -250,17 +268,27 @@
       const a = new THREE.Vector3(),
         b = new THREE.Vector3(),
         c = new THREE.Vector3();
+      const rearStart = body.userData.rearStart;
+      const bellyStart = body.userData.bellyStart;
+      const spread = new THREE.Vector3();
       const areas = new Float64Array(indices.length / 3);
       let total = 0;
       for (let i = 0; i < indices.length; i += 3) {
         a.fromBufferAttribute(position, indices[i]);
         b.fromBufferAttribute(position, indices[i + 1]).sub(a);
         c.fromBufferAttribute(position, indices[i + 2]).sub(a);
-        total += b.cross(c).length();
+        // Sample the new feet and belly in the pose where they're fully visible.
+        if (indices[i] >= rearStart) {
+          const delta = posMorph[indices[i]>=bellyStart ? 5 : 4];
+          a.add(spread.fromBufferAttribute(delta, indices[i]));
+          b.fromBufferAttribute(position, indices[i+1]).add(spread.fromBufferAttribute(delta, indices[i+1])).sub(a);
+          c.fromBufferAttribute(position, indices[i+2]).add(spread.fromBufferAttribute(delta, indices[i+2])).sub(a);
+        }
+        total += b.cross(c).length() * (indices[i] >= rearStart ? 1.45 : 1);
         areas[i / 3] = total;
       }
       const geo = new THREE.InstancedBufferGeometry();
-      // Batching 256 ribbons per instance avoids issuing a tiny instance for every hair
+      // Batching 256 ribbons per instance avoids issuing a tiny instance for every hair.
       const vertices = [],
         indicesPerBatch = [];
       for (let i = 0; i < 256; i++) {
@@ -272,16 +300,17 @@
       geo.setIndex(indicesPerBatch);
       const batches = Math.ceil(count / 256);
       const packed = new Float32Array(batches * 256 * 32);
+      const extra = new Uint16Array(batches * 256 * 20);
       const touchArray = new Float32Array(batches * 256 * 4);
       const motionArray = new Float32Array(batches * 256 * 4);
       function dataTexture(array, width) {
-        const texture = new THREE.DataTexture(array, width, batches, THREE.RGBAFormat, THREE.FloatType);
+        const texture = new THREE.DataTexture(array, width, batches, THREE.RGBAFormat, array instanceof Uint16Array ? THREE.HalfFloatType : THREE.FloatType);
         texture.needsUpdate = true;
         return texture;
       }
       const roots = new Float32Array(3 * count);
       const samples = [position.array, normal.array];
-      for (let i = 0; i < 3; i++) samples.push(posMorph[i].array, normMorph[i].array);
+      for (let i = 0; i < 6; i++) samples.push(posMorph[i].array, normMorph[i].array);
       const groomInfo = new THREE.Vector4();
       const uvs = uv.array;
       for (let i = 0; i < count; i++) {
@@ -306,14 +335,16 @@
         for (let m = 0; m < samples.length; m++) {
           const src = samples[m];
           for (let axis = 0; axis < 3; axis++) {
-            packed[start + 3 * m + axis] =
+            const value =
               src[ia * 3 + axis] * wa + src[ib * 3 + axis] * wb + src[ic * 3 + axis] * wc;
+            if (m < 8) packed[start + 3 * m + axis] = value;
+            else extra[i * 20 + (m - 8) * 3 + axis] = THREE.DataUtils.toHalfFloat(value);
           }
         }
         roots[j] = packed[start];
         roots[j + 1] = packed[start + 1];
         roots[j + 2] = packed[start + 2];
-        // Interpolate the same ear and nose masks as the live body deformation.
+        // Interpolate the same ear and nose masks as the live body deformation
         for (let axis = 0; axis < 3; axis++) {
           motionArray[4 * i + axis] =
             motionWeights[ia * 3 + axis] * wa +
@@ -327,12 +358,26 @@
         packed[k + 2] = random();
         packed[k + 3] = random();
         groom(roots[j], roots[j + 1], roots[j + 2], random, groomInfo);
+        if (ia >= rearStart) {
+          motionArray[4*i+3] = 1;
+          const rgb = source.attributes.color.array;
+          for (let axis=0;axis<3;axis++) {
+            motionArray[4*i+axis]=rgb[3*ia+axis]*wa+rgb[3*ib+axis]*wb+rgb[3*ic+axis]*wc;
+          }
+          if (ia < bellyStart) motionArray[4*i+3] = 2;
+          if (ia >= bellyStart) groomInfo.set(.62 + .25 * random(), -.22, -.95, .009 + .005 * random());
+          else {
+            const length = THREE.MathUtils.lerp(.011,.0055,THREE.MathUtils.smoothstep(-roots[j+2],.031,.056));
+            groomInfo.set(roots[j]*4, -.22, -.92, length*(.75+.55*random()));
+          }
+        }
         groomInfo.toArray(packed, k + 4);
       }
       geo.instanceCount = batches;
       return {
         geo,
         roots,
+        extraData: dataTexture(extra, 1280),
         rootData: dataTexture(packed, 2048),
         touchData: dataTexture(touchArray, 256),
         motionData: dataTexture(motionArray, 256),
@@ -340,13 +385,17 @@
     }
 
     const vertexShader = /* glsl */ `
-          uniform highp sampler2D rootData, touchData, motionData;
+          uniform highp sampler2D rootData, extraData, touchData, motionData;
           uniform vec2 earOffsets;
           uniform vec3 noseOffset;
           vec4 readRoot(int i, int offset) {
             return texelFetch(rootData,ivec2(8*i+offset,gl_InstanceID),0);
           }
-          uniform vec3 pose;
+          uniform vec3 pose, otherPose;
+          uniform float tintMode;
+          vec4 readExtra(int i, int offset) {
+            return texelFetch(extraData,ivec2(5*i+offset,gl_InstanceID),0);
+          }
           uniform sampler2D coatMap;
           uniform float clockSec, viewPixels;
           varying vec3 hairColor;
@@ -366,8 +415,17 @@
             float h=rootUVSeed.z;
             float f=rootUVSeed.w;
             vec3 p=root+dp0*pose.x+dp1*pose.y+dp2*pose.z;
-            vec3 n=unit(coatNormal+dn0*pose.x+dn1*pose.y+dn2*pose.z);
-            vec3 motion=texelFetch(motionData,ivec2(i,gl_InstanceID),0).xyz;
+            vec3 n=coatNormal+dn0*pose.x+dn1*pose.y+dn2*pose.z;
+            if(any(greaterThan(otherPose,vec3(0.)))) {
+              vec4 j=readExtra(i,0), k=readExtra(i,1), l=readExtra(i,2);
+              vec4 m=readExtra(i,3), o=readExtra(i,4);
+              p+=j.xyz*otherPose.x+vec3(k.zw,l.x)*otherPose.y+m.xyz*otherPose.z;
+              n+=vec3(j.w,k.xy)*otherPose.x+l.yzw*otherPose.y+vec3(m.w,o.xy)*otherPose.z;
+            }
+            n=unit(n);
+            vec4 mask=texelFetch(motionData,ivec2(i,gl_InstanceID),0);
+            vec3 motion=mask.w>.5 ? vec3(0.) : mask.xyz;
+            if(mask.w>.5) flow.w*=smoothstep(.30,.70,otherPose.y+otherPose.z);
             p.x+=dot(motion.xy,earOffsets);
             p+=motion.z*noseOffset;
             vec3 viewN=unit(normalMatrix*n);
@@ -393,7 +451,7 @@
             bend=mix(bend,underFinger,pressure*(.52+.48*t));
             float len=flow.w;
             vec3 path=p+len*t*bend-n*min(.00016,.06*len);
-            path.y=max(.0001,path.y);
+            if(otherPose.z<.001) path.y=max(.0001,path.y);
             vec4 mv=modelViewMatrix*vec4(path,1.);
             vec3 dir=mat3(modelViewMatrix)*mix(mix(start,end,min(t*1.34,1.)),underFinger,pressure);
             vec3 ribbon=unit(cross(dir,unit(-mv.xyz)));
@@ -406,9 +464,19 @@
             gl_Position=projectionMatrix*mv;
             vec3 viewDir=unit(-mv.xyz);
             float rim=pow(1.-abs(dot(viewN,viewDir)),2.);
-            vec3 key=unit(mat3(viewMatrix)*vec3(2.,4.,3.));
+            vec3 key=unit(mat3(viewMatrix)*vec3(-2.,4.,3.));
             float diffuse=.67+.46*max(0.,dot(viewN,key))+.14*max(0.,viewN.y);
             vec3 albedo=texture2D(coatMap,rootUVSeed.xy).rgb;
+            if(mask.w>.5) {
+              vec3 tint=mask.xyz;
+              if(tintMode>.5) tint=vec3(tintMode>1.5 ? .036+.96*mask.y : .454+.536*mask.y);
+              albedo*=tint*(.74+.49*h+.13*sin(550.*p.z+110.*p.x));
+              if(mask.w>1.5) {
+                float mottle=sin(430.*p.y+517.*p.x+145.*p.z)*sin(410.*p.x-580.*p.y+760.*p.z);
+                float pattern=.54*mottle+.35*sin(1023.*p.x+1304.*p.y+536.*p.z)+.62*(h-.5);
+                albedo*=max(.18,1.+pattern*(1.-smoothstep(.125,.237,-p.z))*(tintMode>.5?.38:1.));
+              }
+            }
             float variation=.73+.46*f+.27*h*h;
             float comb=1.+pressure*(.38*dot(stroke,tangent)-.15);
             hairColor=albedo*diffuse*variation*(.84+.34*t)*comb;
@@ -430,9 +498,12 @@
     function attachRabbitFur(body, count, motionWeights, earOffsets, noseOffset) {
       const radius = 0.034;
       if (!body?.isMesh || !body.material.map) throw new Error("Expected a textured RabbitBody mesh.");
-      const { geo, roots, rootData, touchData, motionData } = makeCoat(body, count, motionWeights);
+      const { geo, roots, rootData, extraData, touchData, motionData } = makeCoat(body, count, motionWeights);
       const uniforms = {
         rootData: { value: rootData },
+        extraData: { value: extraData },
+        otherPose: { value: new THREE.Vector3() },
+        tintMode: { value: 0 },
         touchData: { value: touchData },
         motionData: { value: motionData },
         earOffsets: { value: earOffsets },
@@ -456,8 +527,26 @@
       coat.raycast = () => {};
       coat.frustumCulled = false;
       body.add(coat);
-      // Give strokes a stable coordinate system even when the nose is twitching.
+      // Give strokes a stable coordinate system even when the nose is twitching
       const positions = body.geometry.attributes.position.clone();
+      // While stretched, measure strokes on the unfolded surface so brushing a toe doesn't also brush the part of the haunch hiding it at rest
+      const unfolded = new Float32Array(roots.length);
+      let unfoldedPose = -1;
+      function strokeSurface() {
+        const weights = body.morphTargetInfluences;
+        const index = weights[4] > .82 ? 4 : weights[5] > .82 ? 5 : -1;
+        if (index === -1) return roots;
+        if (index !== unfoldedPose) {
+          const buffer = extraData.image.data;
+          const half = THREE.DataUtils.fromHalfFloat;
+          for (let i=0; i<count; i++) {
+            const k=20*i+(index===4?6:12);
+            for(let d=0; d<3; d++) unfolded[3*i+d]=roots[3*i+d]+half(buffer[k+d]);
+          }
+          unfoldedPose=index;
+        }
+        return unfolded;
+      }
       const previous = new THREE.Vector3(),
         lastHit = new THREE.Vector3();
       const rest = new THREE.Vector3(),
@@ -466,6 +555,7 @@
       const inverse = new THREE.Matrix4(),
         raycaster = new THREE.Raycaster();
       const size = new THREE.Vector2();
+      let previousSurface=null;
       let active = false,
         lastTime = -100;
       const hits = [];
@@ -484,6 +574,14 @@
         }
         const { face, barycoord } = hit;
         THREE.Triangle.getInterpolatedAttribute(positions, face.a, face.b, face.c, barycoord, rest);
+        const brushRoots=strokeSurface();
+        if(brushRoots!==previousSurface) active=false;
+        previousSurface=brushRoots;
+        if(brushRoots!==roots){
+          const d=body.geometry.morphAttributes.position[unfoldedPose];
+          THREE.Triangle.getInterpolatedAttribute(d,face.a,face.b,face.c,barycoord,point);
+          rest.add(point);
+        }
         inverse.copy(body.matrixWorld).invert();
         point.copy(hit.point).applyMatrix4(inverse);
         if (!active || rest.distanceToSquared(previous) > 0.012 || seconds - lastTime > 1.5) {
@@ -510,9 +608,9 @@
         for (let i = 0; i < count; i++) {
           const j = 3 * i,
             k = 4 * i;
-          let x = roots[j] - ax,
-            y = roots[j + 1] - ay,
-            z = roots[j + 2] - az;
+          let x = brushRoots[j] - ax,
+            y = brushRoots[j + 1] - ay,
+            z = brushRoots[j + 2] - az;
           const u = Math.max(0, Math.min(1, (x * dx + y * dy + z * dz) * inv));
           x -= dx * u;
           y -= dy * u;
@@ -545,6 +643,7 @@
           uniforms.coatMap.value = body.material.map;
           uniforms.clockSec.value = seconds;
           uniforms.pose.value.fromArray(body.morphTargetInfluences);
+          uniforms.otherPose.value.fromArray(body.morphTargetInfluences,3);
           uniforms.viewPixels.value = renderer.getDrawingBufferSize(size).y;
         },
       };
@@ -567,113 +666,125 @@
       100
     );
 
-    camera.position.set(0, 2.5, 3.5);
+    camera.position.set(-3.75, 3.05, 3.38);
     camera.lookAt(0, 1.5, 0);
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true
+    });
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 1.5, 0);
-    
+
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;    
+    controls.dampingFactor = 0.08;
     controls.enablePan = false;
     controls.enableZoom = false;
     controls.rotateSpeed = 0.6;
-    
+
     controls.minPolarAngle = Math.PI * 0.15;
     controls.maxPolarAngle = Math.PI * 0.5;
     controls.update();
     const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
     let mobileMode = "pet";
-    
+
     if (isTouchDevice) {
-      document.getElementById("mobile-controls").hidden = false;    
+      document.getElementById("mobile-controls").hidden = false;
       controls.enableRotate = false;
-    
+
       function setMobileMode(mode) {
         endStroke();
         mobileMode = mode;
         controls.enableRotate = mode === "rotate";
-    
+
         document.getElementById("pet-mode").setAttribute("aria-pressed", mode === "pet");
         document.getElementById("rotate-mode").setAttribute("aria-pressed", mode === "rotate");
       }
-    
+
       document.getElementById("pet-mode").addEventListener("click", () => setMobileMode("pet"));
       document.getElementById("rotate-mode").addEventListener("click", () => setMobileMode("rotate"));
     }
 
     // Lighting
     scene.add(new THREE.HemisphereLight(0xffffff, 0xc4b5a5, 2));
+
     const light = new THREE.DirectionalLight(0xffffff, 3);
-    light.position.set(3, 5, 4);
+    light.position.set(-2, 5, 4);
     scene.add(light);
 
-    // Bun
-    const bun = new THREE.Group();
-    bun.visible = false;
-    scene.add(bun);
-    const furColor = 0xe8d5bc;
-
-    function createPart(color, x, y, z, sx, sy, sz) {
-      const geometry = new THREE.SphereGeometry(1, 32, 32);
-      const material = new THREE.MeshStandardMaterial({
-        color,
-        roughness: 0.9
-      });
-
-      const part = new THREE.Mesh(geometry, material);
-      part.position.set(x, y, z);
-      part.scale.set(sx, sy, sz);
-      bun.add(part);
-      return part;
+    // A soft patch under the paws gives the roll a visible ground plane
+    const floor = document.createElement("canvas");
+    floor.width = floor.height = 128;
+    const ctx = floor.getContext("2d");
+    const shade = ctx.createRadialGradient(64,64,0,64,64,64);
+    shade.addColorStop(0,"rgba(77,42,68,.27)");
+    shade.addColorStop(.59,"rgba(82,43,68,.12)");
+    shade.addColorStop(1,"rgba(82,43,68,0)");
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,128,128);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(floor), transparent:true, depthWrite:false}));
+    shadow.rotation.x = -Math.PI/2;
+    shadow.visible=false;
+    scene.add(shadow);
+    const contactPixels = new Uint8Array(128*128);
+    const contactMap = new THREE.DataTexture(contactPixels,128,128,THREE.RedFormat);
+    contactMap.magFilter = contactMap.minFilter = THREE.LinearFilter;
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(4.5,4.5),new THREE.ShaderMaterial({
+      uniforms:{ mask:{value:contactMap} }, transparent:true, depthWrite:false,
+      vertexShader:`varying vec2 coord;
+        void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec2 coord; uniform sampler2D mask;
+        void main(){gl_FragColor=vec4(.19,.075,.13,.32*texture2D(mask,coord).r);
+        #include <colorspace_fragment>
+        }`
+    }));
+    contact.rotation.x = -Math.PI/2;
+    contact.position.y = .001;
+    scene.add(contact);
+    const groundPoint = new THREE.Vector3();
+    let shadowProgress = -1;
+    function updateContact(){
+      if (!bunBody || shadowProgress === bunRelaxation) return;
+      shadowProgress = bunRelaxation;
+      contactPixels.fill(0);
+      bunBody.updateWorldMatrix(true,false);
+      for(let i=0;i<bunBody.geometry.attributes.position.count;i+=23){
+        bunBody.getVertexPosition(i,groundPoint).applyMatrix4(bunBody.matrixWorld);
+        if(groundPoint.y>.29) continue;
+        const rx=64+groundPoint.x*128/4.5, rz=64-groundPoint.z*128/4.5;
+        const depth=Math.max(0,1-groundPoint.y/.29);
+        const alpha=224*depth*depth;
+        const radius=10-5*depth;
+        for (let j=Math.max(0,Math.ceil(rz-radius));j<=Math.min(127,rz+radius);j++){
+          for(let i=Math.max(0,Math.ceil(rx-radius));i<=Math.min(127,rx+radius);i++){
+            const weight = 1-((i-rx)**2+(j-rz)**2)/(radius*radius);
+            if(weight>0) contactPixels[128*j+i]=Math.max(contactPixels[128*j+i],alpha*weight*weight);
+          }
+        }
+      }
+      contactMap.needsUpdate=true;
     }
-
-    // Body
-    const body = createPart(furColor, 0, 0.85, -0.35, 1.05, 0.8, 1.35);
-
-    // Head
-    const head = createPart(furColor, 0, 1.4, 0.65, 0.72, 0.7, 0.65);
-
-    // Upright ears
-    const leftEar = createPart(
-      furColor, -0.38, 2.35, 0.5, 0.22, 0.85, 0.18
-    );
-
-    const rightEar = createPart(
-      furColor, 0.38, 2.35, 0.5, 0.22, 0.85, 0.18
-    );
-
-    leftEar.rotation.z = 0.15;
-    rightEar.rotation.z = -0.15;
-
-    // Inner ears
-    const leftInner = createPart(
-      0xe8b4b8, -0.38, 2.35, 0.63, 0.13, 0.65, 0.07
-    );
-
-    const rightInner = createPart(
-      0xe8b4b8, 0.38, 2.35, 0.63, 0.13, 0.65, 0.07
-    );
-
-    leftInner.rotation.z = 0.15;
-    rightInner.rotation.z = -0.15;
-
-    // Eyes
-    const leftEye = createPart(0x302525, -0.43, 1.55, 1.13, 0.10, 0.12, 0.08);    
-    const rightEye = createPart(0x302525, 0.43, 1.55, 1.13, 0.10, 0.12, 0.08);
-
-    // Nose
-    const nose = createPart(0xd99a9e, 0, 1.28, 1.29, 0.12, 0.08, 0.07);
-
-    // Front paws
-    createPart(furColor, -0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
-    createPart(furColor, 0.45, 0.25, 0.95, 0.32, 0.22, 0.48);
     
+    function frameBun() {
+      updateContact();
+      const w = bunBody?.morphTargetInfluences || [0,0,0,0,0,0];
+      const long = w[4]+w[5];
+      const low = THREE.MathUtils.smoothstep(bunRelaxation,0,1);
+      const center = 1.40 - low * (currentPose === "loaf" ? .49 : .83);
+      const distance = Math.max(5.52 - 1.00 * low + .75 * long, (4.07 + 1.40 * long + .36 * w[5]) / camera.aspect);
+      camera.position.sub(controls.target).setLength(distance);
+      controls.target.y = center;
+      controls.target.z = .12 * w[5];
+      camera.position.add(controls.target);
+      shadow.visible = !!bunBody;
+      shadow.position.x = .19 * w[5];
+      shadow.scale.set(2.12 + .26 * w[5], 2.66 + 1.15 * long, 1);
+    }
     // Load realistic Bun
     let realisticBun = null;
     let bunMixer = null;
@@ -682,70 +793,84 @@
     let bunRelaxation = 0;
     let rabbitBodyMesh = null;
     let rabbitBodyBasePositions = null;
-    let noseVertexIndices = [];
-    
-    let noseWiggleSpeed = 8.5;
-    let noseWiggleAmountZ = 0.0035;
-    let noseWiggleAmountY = 0.0012;
+    const noseVertices = [];
+    let sniffPhase = 0;
+    let sniffSpeed = 8.5;
 
-    function setBunPosture(amount) {
+    const poseButtons = [...document.querySelectorAll("[data-pose]")];
+    const poseNames = { loaf: "SettleToLoaf", flop: "Flop", sploot: "Sploot" };
+    const cycle = Object.keys(poseNames);
+    let fixedPose = null, currentPose = null, action = null, nextPose = 0;
+    let completedRest = false, autoTime = 0;
+    function showPose(name) {
+      for (const button of poseButtons) button.setAttribute("aria-pressed", button.dataset.pose === name);
+    }
+    for (const button of poseButtons) {
+      button.addEventListener("click", () => {
+        const name = button.dataset.pose;
+        fixedPose = name === "sit" ? null : name;
+        lastPetTime = 0;
+        autoTime = 0;
+        showPose(name);
+      });
+    }
+    
+    function setBunPosture(delta, petting) {
       if (!bunMixer) return;
-    
-      const headAction = bunActions["RelaxHead"];
-      const loafAction = bunActions["SettleToLoaf"];
-    
-      if (!headAction || !loafAction) return;
-    
-      amount = THREE.MathUtils.clamp(amount, 0, 1);
-    
-      const headProgress = THREE.MathUtils.clamp(
-        amount / 0.35, 0, 1
-      );
-    
-      const loafProgress = THREE.MathUtils.clamp(
-        (amount - 0.20) / 0.80, 0, 1
-      );
-    
-      const blend = THREE.MathUtils.smoothstep(
-        amount, 0.25, 0.65
-      );
-    
-      headAction.enabled = true;
-      headAction.play();
-      headAction.paused = true;
-      headAction.time =
-        headProgress * headAction.getClip().duration;
-      headAction.setEffectiveWeight(1 - blend);
-    
-      loafAction.enabled = true;
-      loafAction.play();
-      loafAction.paused = true;
-      loafAction.time =
-        loafProgress * loafAction.getClip().duration;
-      loafAction.setEffectiveWeight(blend);
-    
+      if (!petting) autoTime = 0;
+      else autoTime += delta;
+      const desired = fixedPose || (petting ? (currentPose || cycle[nextPose]) : null);
+      if (currentPose === null && desired) {
+        currentPose = desired;
+        action = bunActions[poseNames[currentPose]];
+        action.reset().play();
+        action.paused = true;
+        showPose(currentPose);
+      }
+      if (!currentPose) return;
+      const duration = action.getClip().duration;
+      const lowering = currentPose === desired;
+      // A sustained stroke starts a slow rest. Pose buttons play at clip speed.
+      let rate = 1 / duration;
+      if (!fixedPose && lowering) {
+        if (currentPose === "loaf") rate = 1/7;
+        if (currentPose === "sploot") rate = 1/5.5;
+        if (currentPose === "flop" && bunRelaxation < .29 && autoTime < 2.6) rate = .115;
+      }
+      if (!lowering) rate = -1 / (fixedPose ? 1.38 : currentPose === "flop" ? 2.1 : 3.1);
+      bunRelaxation = THREE.MathUtils.clamp(bunRelaxation + delta * rate, 0, 1);
+      action.time = duration * bunRelaxation;
       bunMixer.update(0);
+      if (!fixedPose && bunRelaxation === 1) completedRest = true;
+      if (!lowering && bunRelaxation === 0) {
+        action.stop();
+        if (completedRest) nextPose = (nextPose + 1) % cycle.length;
+        completedRest = false;
+        currentPose = action = null;
+        if (!fixedPose) showPose("sit");
+      }
     }
 
     function setBunEyelids(amount) {
       if (!bunEyelids) return;
-    
+
       const influences = bunEyelids.morphTargetInfluences;
       const stages = [0, 0.22, 0.48, 0.74, 1];
-    
-      amount = THREE.MathUtils.clamp(amount, 0, 1);    
+
+      amount = THREE.MathUtils.clamp(amount, 0, 1);
+
       influences.fill(0);
-    
+
       for (let i = 0; i < stages.length - 1; i++) {
         if (amount <= stages[i + 1]) {
           const blend =
             (amount - stages[i]) /
             (stages[i + 1] - stages[i]);
-    
+
           if (i > 0) {
             influences[i - 1] = 1 - blend;
           }
-    
+
           influences[i] = blend;
           break;
         }
@@ -753,104 +878,89 @@
     }
 
     function identifyNoseVertices() {
-      if (!rabbitBodyMesh) return;
-    
       const pos = rabbitBodyMesh.geometry.attributes.position;
-      noseVertexIndices = [];
-    
+      noseVertices.length = 0;
       for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const z = pos.getZ(i);
-    
-        // Small central muzzle region
-        const dx = (x + 0.0016) / 0.017;
-        const dy = (y - 0.289) / 0.017;
-        const dz = (z - 0.182) / 0.015;
-        
-        const distance = Math.sqrt(
-          dx * dx + dy * dy + dz * dz
+        // Ease the motion into the bridge and both cheeks without a hard rim
+        const distance = Math.hypot(
+          (pos.getX(i) + 0.0016) / 0.023,
+          (pos.getY(i) - 0.285) / 0.022,
+          (pos.getZ(i) - 0.182) / 0.022
         );
-        
-        if (distance < 1) {
-          noseVertexIndices.push(i);
-        }
+        const weight = 1 - THREE.MathUtils.smoothstep(distance, 0.17, 1);
+        if (weight > 0) noseVertices.push({ index: i, weight });
       }
-    
-      console.log("Nose vertices identified:", noseVertexIndices.length);
     }
 
-    function updateNoseWiggle(time, isBeingPetted) {
-      if (!rabbitBodyMesh || !rabbitBodyBasePositions || !noseVertexIndices.length) {
-        return;
-      }
-    
+    function updateNoseWiggle(time, delta, isBeingPetted) {
+      if (!rabbitBodyMesh || !noseVertices.length) return;
+      // Integrate phase so a change in tempo never jumps to a different sniff
+      const pace = isBeingPetted ? 5 : 8.5;
+      sniffSpeed = THREE.MathUtils.damp(sniffSpeed, pace, 3, delta);
+      sniffPhase = (sniffPhase + delta * sniffSpeed * (1 + 0.11 * Math.sin(time * 1.65))) % (2 * Math.PI);
+      const inhale = (0.5 - 0.5 * Math.cos(sniffPhase)) ** 1.35;
+      const lift = inhale * (1 - 0.55 * bunRelaxation) * (0.9 + 0.1 * Math.sin(time * 2.1));
+      // In the head's local frame the tip only lifts and moves slightly forward
+      noseOffset.set(0, 0.00105 * lift, 0.00016 * lift);
+      noseOffset.applyQuaternion(bunEyelids.quaternion);
       const pos = rabbitBodyMesh.geometry.attributes.position;
-    
-      const targetSpeed = isBeingPetted ? 5.0 : 8.5;
-      const targetAmountZ = isBeingPetted ? 0.0022 : 0.0035;
-      const targetAmountY = isBeingPetted ? 0.0008 : 0.0012;
-    
-      noseWiggleSpeed = THREE.MathUtils.lerp(noseWiggleSpeed, targetSpeed, 0.05);
-      noseWiggleAmountZ = THREE.MathUtils.lerp(noseWiggleAmountZ, targetAmountZ, 0.05);
-      noseWiggleAmountY = THREE.MathUtils.lerp(noseWiggleAmountY, targetAmountY, 0.05);
-    
-      const wiggle = Math.sin(time * noseWiggleSpeed);
-      const secondary = Math.sin(time * noseWiggleSpeed * 2.0) * 0.35;
-      noseOffset.set(
-        Math.sin(time * 4.7) * Math.sin(time * 1.3) * 0.0008 * (isBeingPetted ? 0.5 : 1),
-        wiggle * noseWiggleAmountY,
-        (wiggle + secondary) * noseWiggleAmountZ
-      );
-    
-      for (const i of noseVertexIndices) {
-        const baseX = rabbitBodyBasePositions[i * 3];
-        const baseY = rabbitBodyBasePositions[i * 3 + 1];
-        const baseZ = rabbitBodyBasePositions[i * 3 + 2];
-    
-        // Stronger effect near the center of the nose
-        const centerWeight = 1 - Math.min(Math.abs(baseX) / 0.045, 1);
-        pos.setXYZ(
-          i,
-          baseX + noseOffset.x * centerWeight,
-          baseY + noseOffset.y * centerWeight,
-          baseZ + noseOffset.z * centerWeight
+      for (const { index, weight } of noseVertices) {
+        const start = 3 * index;
+        pos.setXYZ(index,
+          rabbitBodyBasePositions[start] + noseOffset.x * weight,
+          rabbitBodyBasePositions[start + 1] + noseOffset.y * weight,
+          rabbitBodyBasePositions[start + 2] + noseOffset.z * weight
         );
       }
-
       pos.needsUpdate = true;
     }
-    
+
     let bunBody = null;
     const furTextureLoader = new THREE.TextureLoader();
     const bunFurTextures = {};
     let selectedFur = "original";
-    
+
+    let originalTints = null;
+    function tintExtensions(color) {
+      if (!rabbitFur) return;
+      const mode = color === "espresso" ? 2 : color === "snow" ? 1 : 0;
+      const attr = bunBody.geometry.attributes.color;
+      const rgb = attr.array;
+      if (!originalTints) originalTints = rgb.slice();
+      for(let i=3*bunBody.userData.rearStart;i<rgb.length;i+=3){
+        const g = originalTints[i+1];
+        const value = mode === 2 ? .036+.96*g : .454+.536*g;
+        for(let j=0;j<3;j++) rgb[i+j]=mode===0 ? originalTints[i+j] : value;
+      }
+      attr.needsUpdate=true;
+      rabbitFur.mesh.material.uniforms.tintMode.value = mode;
+    }
     async function setBunFur(color) {
-      if (!bunBody || !bunEyelids || !bunFurTextures.original) return;    
+      if (!bunBody || !bunEyelids || !bunFurTextures.original) return;
       selectedFur = color;
-    
+
       try {
         if (!bunFurTextures[color]) {
           const [body, lids] = await Promise.all([
             furTextureLoader.loadAsync(`./bun-${color}-body.jpg`),
             furTextureLoader.loadAsync(`./bun-${color}-lids.jpg`)
           ]);
-    
+
           for (const texture of [body, lids]) {
             texture.colorSpace = THREE.SRGBColorSpace;
             texture.flipY = false;
           }
-    
+
           bunFurTextures[color] = { body, lids };
         }
-    
-        if (selectedFur !== color) return;    
+
+        if (selectedFur !== color) return;
         bunBody.material.map = bunFurTextures[color].body;
-        bunEyelids.material.map = bunFurTextures[color].lids;    
+        tintExtensions(color);
+        bunEyelids.material.map = bunFurTextures[color].lids;
         bunBody.material.needsUpdate = true;
         bunEyelids.material.needsUpdate = true;
-    
+
         document.querySelectorAll("[data-fur]").forEach(button => {
           button.setAttribute(
             "aria-pressed",
@@ -859,13 +969,15 @@
         });
         try {
           localStorage.setItem("glean_bun_fur", color);
-        } catch {} // The selected colour still applies for the current session
-    
+        } catch {
+          // The selected color still applies for the current session
+        }
+
       } catch (error) {
         console.warn("Unable to change Bun fur:", error);
       }
     }
-    
+
     document.querySelectorAll("[data-fur]").forEach(button => {
       button.addEventListener("click", () => {
         setBunFur(button.dataset.fur);
@@ -878,19 +990,10 @@
     let earMesh = null;
     let earVertices = [];
     let earRelaxAmount = 0;
-    let loafAmount = 0;
-    let loafVertices = [];
-    let noseVertices = [];
-    let nosePhase = 0;
-    let noseFrequency = 3;
-    let eyeVertices = [];
-    let eyeCloseAmount = 0;
-    let eyelids = [];
-    let eyelidLastTime = performance.now();
     const loader = new GLTFLoader();
-        
+
     loader.load(
-      "./bun-v8.glb",
+      "./bun.glb",
       (gltf) => {
         realisticBun = gltf.scene;
         bunEyelids = realisticBun.getObjectByName("RabbitEyelids");
@@ -899,89 +1002,70 @@
           body: bunBody.material.map,
           lids: bunEyelids.material.map
         };
-        
+
         let savedFur = null;
         try {
           savedFur = localStorage.getItem("glean_bun_fur");
-        } catch {} // Storage is optional for the current session
+        } catch {
+          // Storage is optional for the current session
+        }
         if (["original", "snow", "espresso"].includes(savedFur)) {
           setBunFur(savedFur);
         }
-        
+
         console.log("Bun eyelid morphs:", bunEyelids?.morphTargetDictionary);
         console.log("Bun body morphs:", bunBody?.morphTargetDictionary);
         bunMixer = new THREE.AnimationMixer(realisticBun);
 
         if (bunBody?.isMesh) {
           rabbitBodyMesh = bunBody;
-        
+
           const pos = bunBody.geometry.attributes.position;
           rabbitBodyBasePositions = new Float32Array(pos.array);
-        
           identifyNoseVertices();
-        
-          console.log("RabbitBody ready for snoot wiggle! 🐽");
         }
-        
+
         for (const clip of gltf.animations) {
           const action = bunMixer.clipAction(clip);
-        
+
           action.setLoop(THREE.LoopOnce);
           action.clampWhenFinished = true;
-        
           bunActions[clip.name] = action;
         }
         console.log("Bun animation actions ready:", Object.keys(bunActions));
-        // Temporary animation testing
-        window.playBunAnimation = function(name, speed = 1) {
-          const action = bunActions[name];
-        
-          if (!action) {
-            console.warn("Unknown Bun animation:", name);
-            return;
-          }
-        
-          bunMixer.stopAllAction();
-        
-          action.reset();
-          action.setEffectiveTimeScale(speed);
-          action.setEffectiveWeight(1);
-          action.play();
-        };
-    
         // Normalize model size
-        const box = new THREE.Box3().setFromObject(realisticBun);
+        const box = new THREE.Box3().setFromObject(realisticBun, true);
         const size = box.getSize(new THREE.Vector3());
         const scale = 3 / Math.max(size.x, size.y, size.z);
-    
+
         realisticBun.scale.multiplyScalar(scale);
         realisticBunBaseScale = realisticBun.scale.clone();
         realisticBunBaseRotation = realisticBun.rotation.clone();
-    
+
         // Center Bun and place paws at ground level
-        box.setFromObject(realisticBun);
+        box.setFromObject(realisticBun, true);
         const center = box.getCenter(new THREE.Vector3());
-    
+
         realisticBun.position.x -= center.x;
         realisticBun.position.y -= box.min.y;
         realisticBun.position.z -= center.z;
-    
+
         scene.add(realisticBun);
         if (bunBody?.isMesh) {
           earMesh = bunBody;
           earVertices = [];
-        
+
           const positions = bunBody.geometry.attributes.position;
-        
+
           for (let i = 0; i < positions.count; i++) {
             const x = positions.getX(i);
             const y = positions.getY(i);
-        
+
             if (y > 0.345 && Math.abs(x) > 0.015) {
               const weight = THREE.MathUtils.smoothstep(
                 y, 0.345, 0.439
               );
-        
+
               earVertices.push({
                 index: i,
                 originalX: x,
@@ -989,360 +1073,35 @@
               });
             }
           }
-        
+
           // Build the full coat after centering, before any procedural motion
           const motionWeights = new Float32Array(positions.count * 3);
           for (const vertex of earVertices) {
             const side = vertex.originalX < 0 ? 0 : 1;
             motionWeights[3 * vertex.index + side] = vertex.weight;
           }
-          for (const i of noseVertexIndices) {
-            motionWeights[3 * i + 2] = 1 - Math.min(Math.abs(positions.getX(i)) / 0.045, 1);
+          for (const { index, weight } of noseVertices) {
+            motionWeights[3 * index + 2] = weight;
           }
           rabbitFur = attachRabbitFur(
             bunBody, isTouchDevice ? 94000 : 205000,
             motionWeights, earOffsets, noseOffset
           );
+          tintExtensions(selectedFur);
+          for (const button of poseButtons) button.disabled = false;
+          document.getElementById("bun-status").textContent = isTouchDevice
+            ? "Stroke Bun to relax, or pick a pose."
+            : "Move over Bun to pet · Drag to rotate";
         }
-        // Prepare ear deformation
-        realisticBun.traverse((part) => {
-          if (!part.isMesh || part.name !== "rabbit") return;
-        
-          earMesh = part;
-          console.log("Bun material inspection:", {
-            materialType: part.material.type,
-            hasTexture: !!part.material.map,
-            hasUVs: !!part.geometry.attributes.uv,
-            hasNormals: !!part.geometry.attributes.normal,
-            textureSize: part.material.map?.image
-              ? [
-                  part.material.map.image.width,
-                  part.material.map.image.height
-                ]
-              : null
-          });        
-          const positions = part.geometry.attributes.position;
-
-          // Prepare localized loaf deformation
-          for (let i = 0; i < positions.count; i++) {
-            const y = positions.getY(i);
-          
-            const weight = THREE.MathUtils.smoothstep(
-              y, 0.04, 0.24
-            );
-          
-            if (weight > 0) {
-              loafVertices.push({
-                index: i,
-                originalY: y,
-                weight
-              });
-            }
-          }
-          
-          console.log("Loaf vertices identified:", loafVertices.length);
-        
-          for (let i = 0; i < positions.count; i++) {
-            const x = positions.getX(i);
-            const y = positions.getY(i);
-        
-            if (y > 0.345 && Math.abs(x) > 0.015) {
-              const weight = THREE.MathUtils.smoothstep(
-                y, 0.345, 0.439
-              );
-        
-              earVertices.push({
-                index: i,
-                originalX: x,
-                weight: weight
-              });
-            }
-          }
-
-          // Prepare nose deformation
-          for (let i = 0; i < positions.count; i++) {
-            const x = positions.getX(i);
-            const y = positions.getY(i);
-            const z = positions.getZ(i);
-          
-            const dx = (x + 0.0016) / 0.017;
-            const dy = (y - 0.289) / 0.017;
-            const dz = (z - 0.182) / 0.015;
-          
-            const distance = Math.sqrt(
-              dx * dx + dy * dy + dz * dz
-            );
-          
-            if (distance < 1) {
-              const weight = 1 - THREE.MathUtils.smoothstep(
-                distance, 0, 1
-              );
-          
-            noseVertices.push({
-              index: i,
-              originalX: x,
-              originalY: y,
-              originalZ: z,
-              weight: weight
-            });
-            }
-          }
-          
-          // Prepare eye deformation
-          const eyeCenters = [
-            { x: -0.0353, y: 0.3190, z: 0.1281 },
-            { x: 0.0320, y: 0.3196, z: 0.1336 }
-          ];
-
-          const uvs = part.geometry.attributes.uv;          
-          for (const center of eyeCenters) {
-            let nearestIndex = -1;
-            let nearestDistance = Infinity;
-          
-            for (let i = 0; i < positions.count; i++) {
-              const dx = positions.getX(i) - center.x;
-              const dy = positions.getY(i) - (center.y + 0.012);
-              const dz = positions.getZ(i) - center.z;
-          
-              const distance = dx * dx + dy * dy + dz * dz;
-          
-              if (distance < nearestDistance) {
-                nearestDistance = distance;
-                nearestIndex = i;
-              }
-            }
-          
-            console.log("Eyelid fur sample:", {
-              eye: center.x < 0 ? "left" : "right",
-              u: uvs.getX(nearestIndex),
-              v: uvs.getY(nearestIndex),
-              distance: Math.sqrt(nearestDistance)
-            });
-          }
-          
-          for (let i = 0; i < positions.count; i++) {
-            const x = positions.getX(i);
-            const y = positions.getY(i);
-            const z = positions.getZ(i);
-          
-            for (const center of eyeCenters) {
-              const dx = (x - center.x) / 0.012;
-              const dy = (y - center.y) / 0.014;
-              const dz = (z - center.z) / 0.023;
-          
-              const distance = Math.sqrt(
-                dx * dx + dy * dy + dz * dz
-              );
-          
-              if (distance < 1) {
-                const weight = 1 - THREE.MathUtils.smoothstep(
-                  distance, 0, 1
-                );
-          
-                eyeVertices.push({
-                  index: i,
-                  originalY: y,
-                  centerY: center.y,
-                  weight: weight
-                });
-          
-                break;
-              }
-            }
-          }
-
-          // Experimental eyelids
-          const useSurfaceLids = false;
-          if (!useSurfaceLids) {
-            const eyelidGeometry = new THREE.SphereGeometry(
-              1, 32, 24,
-              0, Math.PI
-            );
-            
-            const eyelidMaterial = new THREE.MeshStandardMaterial({
-              color: 0xffffff,
-              map: part.material.map,
-              roughness: 1,
-              side: THREE.DoubleSide
-            });
-            
-            for (const center of eyeCenters) {
-              const furTexture = part.material.map.clone();          
-              const sampleU = center.x < 0 ? 0.15544 : 0.32579;
-              const sampleV = center.x < 0 ? 0.21992 : 0.04811;
-            
-              furTexture.repeat.set(0.015, 0.015);          
-              furTexture.offset.set(sampleU - 0.0075, sampleV - 0.0075);
-              furTexture.needsUpdate = true;          
-              const lidMaterial = eyelidMaterial.clone();
-              lidMaterial.map = null;
-              lidMaterial.color.setHex(0xc49a6c);
-            
-              const eyelid = new THREE.Mesh(
-                eyelidGeometry,
-                lidMaterial
-              );
-            
-              eyelid.position.set(
-                center.x - Math.sign(center.x) * 0.002
-                  + (center.x > 0 ? 0.003 : 0),
-                center.y - 0.002,
-                center.z
-              );
-              
-              eyelid.scale.set(0.003, 0.009, 0.014);
-              part.add(eyelid);
-              eyelids.push({
-                mesh: eyelid,
-                closedY: eyelid.position.y
-              });            
-              eyelid.visible = false;
-            }
-          }
-          if (useSurfaceLids) {
-            const normals = part.geometry.attributes.normal;
-            const indices = part.geometry.index;
-          
-            for (const center of eyeCenters) {
-              const lidPositions = [];
-              const lidUVs = [];
-          
-              const sampleU = center.x < 0 ? 0.15544 : 0.32579;
-              const sampleV = center.x < 0 ? 0.21992 : 0.04811;
-          
-              function insideEye(i) {
-                const dx = (positions.getX(i) - center.x) / 0.012;
-                const dy = (positions.getY(i) - center.y) / 0.014;
-                const dz = (positions.getZ(i) - center.z) / 0.023;
-          
-                return dx * dx + dy * dy + dz * dz < 1;
-              }
-          
-              const count = indices ? indices.count : positions.count;
-          
-              for (let i = 0; i < count; i += 3) {
-                const triangle = [0, 1, 2].map(j =>
-                  indices ? indices.getX(i + j) : i + j
-                );
-          
-                if (!triangle.every(insideEye)) continue;
-          
-                for (const v of triangle) {
-                  const x = positions.getX(v);
-                  const y = positions.getY(v);
-                  const z = positions.getZ(v);
-          
-                  lidPositions.push(
-                    x + normals.getX(v) * 0.0004,
-                    y + normals.getY(v) * 0.0004,
-                    z + normals.getZ(v) * 0.0004
-                  );
-          
-                  lidUVs.push(
-                    sampleU + (z - center.z) * 0.8,
-                    sampleV + (y - center.y) * 0.8
-                  );
-                }
-              }
-          
-              const geometry = new THREE.BufferGeometry();
-          
-              geometry.setAttribute(
-                "position",
-                new THREE.Float32BufferAttribute(lidPositions, 3)
-              );
-          
-              geometry.setAttribute(
-                "uv",
-                new THREE.Float32BufferAttribute(lidUVs, 2)
-              );
-          
-              geometry.computeVertexNormals();
-          
-              const material = new THREE.MeshStandardMaterial({
-                map: part.material.map,
-                color: 0xffffff,
-                roughness: 1,
-                side: THREE.DoubleSide
-              });
-          
-              const lid = new THREE.Mesh(geometry, material);
-              part.add(lid);
-          
-              console.log(
-                "Surface eyelid triangles:",
-                lidPositions.length / 9
-              );
-            }
-          }
-          
-          console.log("Eye vertices identified:", eyeVertices.length);
-          // Temporary eye region visualization
-          const eyeDebugPositions = [];
-          
-          for (const vertex of eyeVertices) {
-            eyeDebugPositions.push(
-              positions.getX(vertex.index),
-              positions.getY(vertex.index),
-              positions.getZ(vertex.index)
-            );
-          }
-          
-          const eyeDebugGeometry = new THREE.BufferGeometry();
-          
-          eyeDebugGeometry.setAttribute(
-            "position",
-            new THREE.Float32BufferAttribute(eyeDebugPositions, 3)
-          );
-          
-          const eyeDebugMaterial = new THREE.PointsMaterial({
-            color: 0xff00ff,
-            size: 0.008,
-            depthTest: false
-          });
-          
-          const eyeDebugPoints = new THREE.Points(
-            eyeDebugGeometry,
-            eyeDebugMaterial
-          );
-          
-          // part.add(eyeDebugPoints);
-          console.log("Nose vertices identified:", noseVertices.length);          
-          console.log("Ear vertices identified:", earVertices.length);
-        });
-    
-        // Hide Potato Bun
-        bun.visible = false;
-    
-        console.log("Realistic Bun successfully loaded! 🐰");
-        console.table(
-          gltf.animations.map(clip => ({
-            name: clip.name,
-            duration: clip.duration,
-            tracks: clip.tracks.length
-          }))
-        );
-        realisticBun.traverse((part) => {
-        if (part.isMesh) {
-          console.log("Bun mesh:", {
-            name: part.name,
-            vertices: part.geometry.attributes.position.count,
-            skinned: !!part.isSkinnedMesh,
-            morphTargets: Object.keys(
-              part.morphTargetDictionary || {}
-            )
-          });
-        }
-      });
       },
       undefined,
       (error) => {
+        document.getElementById("bun-status").textContent = "Bun couldn't load. Please refresh to try again.";
         console.error("Unable to load realistic Bun:", error);
       }
     );
 
-    // Mouse hover strokes the coat. Dragging the mouse rotates the camera.
-    // A touch or pen stroke only pets while the mobile Pet mode is active.
+    // Mouse hover strokes the coat. Dragging the mouse rotates the camera. A touch or pen stroke only pets while the mobile Pet mode is active.
     const pointer = new THREE.Vector2();
     let lastPetTime = 0;
     let pendingStroke = false;
@@ -1382,7 +1141,7 @@
       if (strokePointer !== event.pointerId) {
         rabbitFur.release();
         strokePointer = event.pointerId;
-        // Preserve the first point of a fast stroke before coalescing moves.
+        // Preserve the first point of a fast stroke before coalescing moves
         const firstHit = rabbitFur.pick(pointer, camera);
         const now = performance.now();
         rabbitFur.brush(firstHit, now / 1000);
@@ -1415,27 +1174,27 @@
     bunPurr.loop = true;
     bunPurr.volume = 0;
     bunPurr.preload = "auto";
-    
+
     let bunSoundEnabled = true;
-    let purrVolume = 0;    
+    let purrVolume = 0;
     const soundButton = document.getElementById("bun-sound");
-    
+
     soundButton.addEventListener("click", () => {
       bunSoundEnabled = !bunSoundEnabled;
-    
+
       soundButton.textContent = bunSoundEnabled
         ? "🔊"
         : "🔇";
-    
+
       soundButton.setAttribute(
         "aria-pressed", bunSoundEnabled
       );
-    
+
       if (bunSoundEnabled) {
         bunPurr.play().catch(() => {});
       }
     });
-    
+
     // Unlock audio after user interaction
     renderer.domElement.addEventListener("pointerdown", () => {
       if (bunSoundEnabled && bunPurr.paused) {
@@ -1443,21 +1202,21 @@
       }
     });
     let lastHeartTime = 0;
-    
+
     function spawnBunHeart() {
       const heart = document.createElement("span");
       heart.className = "bun-heart";
       heart.textContent = Math.random() < 0.5 ? "❤️" : "💗";
       heart.setAttribute("aria-hidden", "true");
-    
+
       heart.style.left = `${40 + Math.random() * 20}%`;
       heart.style.top = `${40 + Math.random() * 10}%`;
-    
+
       heart.style.setProperty(
         "--drift",
         `${Math.random() * 50 - 25}px`
       );
-    
+
       container.appendChild(heart);
       heart.addEventListener("animationend", () => {
         heart.remove();
@@ -1466,202 +1225,71 @@
 
     function animate() {
       requestAnimationFrame(animate);
-    
+
       petAtPointer();
 
-      // relaxing eyes during petting
-      const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 5000;    
-      const targetEyeScale = isBeingPetted ? 0.015 : 0.12;
-    
-      leftEye.scale.y = THREE.MathUtils.lerp(leftEye.scale.y, targetEyeScale, 0.01);
-      rightEye.scale.y = THREE.MathUtils.lerp(rightEye.scale.y, targetEyeScale, 0.01);
-      
-      // Gentle breathing
+      // Relaxing eyes during petting
+      const isBeingPetted = lastPetTime > 0 && performance.now() - lastPetTime < 5000;
       const time = performance.now() / 1000;
-      const breath = Math.sin(time * 2) * 0.015;
-      
-      body.scale.x = 1.05 * (1 + breath);
-      body.scale.y = 0.8 * (1 + breath);
-      body.scale.z = 1.35 * (1 + breath);
-
-      // Gentle ear movements
-      const earSway = Math.sin(time * 1.5) * 0.015;
-      const earRelax = isBeingPetted ? 0.12 : 0;
-      
-      leftEar.rotation.z = THREE.MathUtils.lerp(
-        leftEar.rotation.z,
-        0.15 + earRelax + earSway,
-        0.035
-      );
-      
-      rightEar.rotation.z = THREE.MathUtils.lerp(
-        rightEar.rotation.z,
-        -0.15 - earRelax - earSway,
-        0.035
-      );
-      
-      // Keep inner ears aligned
-      leftInner.rotation.z = leftEar.rotation.z;
-      rightInner.rotation.z = rightEar.rotation.z;
-
-      // Nose wiggles
-      const noseSpeed = isBeingPetted ? 2 : 5;
-      const noseTwitch = Math.sin(time * noseSpeed) * 0.01;
-      nose.position.y = 1.28 + noseTwitch;
-      
       // Realistic Bun breathing
       if (realisticBun && realisticBunBaseScale) {
         const breathing = Math.sin(time * 1.5) * 0.003;
-      
+
         realisticBun.scale.set(
           realisticBunBaseScale.x * (1 + breathing),
           realisticBunBaseScale.y * (1 + breathing),
           realisticBunBaseScale.z * (1 + breathing)
         );
       }
-      
+
       // Realistic Bun petting reaction
       if (realisticBun && realisticBunBaseRotation) {
-        const lean = isBeingPetted ? 0.02 : 0;
-      
+        const lean = isBeingPetted ? 0.02 * (1 - bunRelaxation) : 0;
+
         realisticBun.rotation.x = THREE.MathUtils.lerp(
           realisticBun.rotation.x,
           realisticBunBaseRotation.x + lean,
           0.025
         );
       }
-      
+
       // Realistic Bun ear relaxation
       if (earMesh && earVertices.length > 0) {
         const targetRelax = isBeingPetted ? 0.004 : 0;
-      
+
         earRelaxAmount = THREE.MathUtils.lerp(
           earRelaxAmount,
           targetRelax,
           isBeingPetted ? 0.03 : 0.02
         );
-      
+
         const positions = earMesh.geometry.attributes.position;
         const leftTwitch = Math.pow(Math.max(0, Math.sin(time * 1.1)), 20) * 0.003;
         const rightTwitch = Math.pow(Math.max(0, Math.sin(time * 0.83 + 2)), 20) * 0.0025;
         const alertness = 1 - bunRelaxation;
-        
+
         earOffsets.set(
           -(earRelaxAmount + leftTwitch * alertness),
           earRelaxAmount + rightTwitch * alertness
         );
+        earOffsets.multiplyScalar(1 - (bunBody.morphTargetInfluences[5] || 0));
         for (const vertex of earVertices) {
           const offset = vertex.originalX < 0 ? earOffsets.x : earOffsets.y;
           positions.setX(vertex.index, vertex.originalX + vertex.weight * offset);
         }
+        positions.needsUpdate = true;
+      }
 
-        positions.needsUpdate = true;
-      }
-      
-      // Realistic nose wiggles
-      if (earMesh && noseVertices.length > 0) {
-        const targetFrequency = isBeingPetted ? 1.5 : 3;
-      
-        noseFrequency = THREE.MathUtils.lerp(
-          noseFrequency,
-          targetFrequency,
-          0.025
-        );
-      
-        nosePhase += noseFrequency / 60;      
-        const twitch = Math.sin(nosePhase) * 0.0006;
-        const positions = earMesh.geometry.attributes.position;
-      
-        for (const vertex of noseVertices) {
-          positions.setX(
-            vertex.index,
-            vertex.originalX +
-              (vertex.originalX + 0.0016) *
-              Math.sin(nosePhase) * 0.06 * vertex.weight
-          );
-          positions.setY(
-            vertex.index,
-            vertex.originalY + twitch * vertex.weight
-          );
-      
-          positions.setZ(
-            vertex.index,
-            vertex.originalZ + twitch * vertex.weight * 0.3
-          );
-        }      
-        positions.needsUpdate = true;
-      }
-      
-      // Realistic Bun sleepy eyes
-      if (false && earMesh && eyeVertices.length > 0) {
-        const targetClose = isBeingPetted ? 0.8 : 0;
-      
-        eyeCloseAmount = THREE.MathUtils.lerp(
-          eyeCloseAmount,
-          targetClose,
-          isBeingPetted ? 0.007 : 0.006
-        );
-      
-        const positions = earMesh.geometry.attributes.position;      
-        for (const vertex of eyeVertices) {
-          const offsetY = vertex.originalY - vertex.centerY;
-          const eyelidFactor = offsetY > 0 ? 1 : 0.2;
-      
-          positions.setY(
-            vertex.index,
-            vertex.originalY -
-              offsetY * eyeCloseAmount * Math.pow(vertex.weight, 0.25) * eyelidFactor
-          );
-        }
-      
-        positions.needsUpdate = true;
-      }
-      
-      // Sleepy eyelid animation
-      const eyelidNow = performance.now();
-      const eyelidDelta = Math.min(
-        (eyelidNow - eyelidLastTime) / 1000,
-        0.1
-      );
-      
-      eyelidLastTime = eyelidNow;      
-      const eyelidTarget = isBeingPetted ? 1 : 0;
-      
-      eyeCloseAmount = THREE.MathUtils.lerp(
-        eyeCloseAmount,
-        eyelidTarget,
-        1 - Math.exp(-0.65 * eyelidDelta)
-      );
-      
-      for (const lid of eyelids) {
-        lid.mesh.visible = eyeCloseAmount > 0.02;
-      
-        lid.mesh.scale.y = 0.009 * Math.max(
-          eyeCloseAmount, 0.02
-        );
-      
-        lid.mesh.position.y =
-          lid.closedY + 0.009 * (1 - eyeCloseAmount);
-      }
       const delta = Math.min(bunClock.getDelta(), 0.1);
-      if (bunMixer) { bunMixer.update(delta); }
+      setBunPosture(delta, isBeingPetted);
       // Gradual sleepy eyes
       bunSleepiness = THREE.MathUtils.clamp(
-        bunSleepiness + (isBeingPetted ? delta / 3 : -delta / 1.8),
+        bunSleepiness + (isBeingPetted ? delta / 3 : fixedPose && currentPose === fixedPose ? delta / 1.35 : -delta / 1.8),
         0,
         1
       );
 
-      // Progressive head lowering & loafing
-      bunRelaxation = THREE.MathUtils.clamp(
-        bunRelaxation +
-          (isBeingPetted ? delta / 7 : -delta / 5),
-        0,
-        1
-      );
-
-      updateNoseWiggle(time, isBeingPetted);
-      setBunPosture(bunRelaxation);
+      updateNoseWiggle(time, delta, isBeingPetted);
       setBunEyelids(bunSleepiness);
       // Gentle purrs
       const targetPurrVolume =
@@ -1670,15 +1298,15 @@
               bunRelaxation, 0.25, 0.95
             ) * 0.35
           : 0;
-      
+
       purrVolume = THREE.MathUtils.lerp(
         purrVolume,
         targetPurrVolume,
         1 - Math.exp(-2 * delta)
       );
-      
+
       bunPurr.volume = purrVolume;
-      // Loaf hearts
+      // Hearts during relaxed petting
       if (
         realisticBun &&
         isBeingPetted &&
@@ -1688,13 +1316,13 @@
         spawnBunHeart();
         lastHeartTime = time;
       }
+      frameBun();
       controls.update();
       rabbitFur?.update(renderer, time);
       renderer.render(scene, camera);
     }
 
     animate();
-    console.log("Bun successfully loaded! 🐰");
   </script>
 
 </body>
