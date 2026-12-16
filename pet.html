@@ -61,16 +61,17 @@
     }
 
     #bun-poses {
-      display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin:14px auto 0;
+      position:absolute; top:12px; right:12px; z-index:3;
+      display:flex; gap:5px; margin:0;
     }
     #bun-poses button {
       cursor:pointer; color:#7020ab; border:1px solid #d8b4fe; border-radius:18px;
-      background:#fffaff; padding:9px clamp(9px,3vw,18px); font:600 15px system-ui;
+      background:#fffaff; padding:7px 10px; font:600 16px/1.2 system-ui; box-sizing:border-box; min-width:0;
       min-height:40px; width:auto; margin:0;
     }
     #bun-poses button[aria-pressed="true"] { color:white; background:#7e22ce; border-color:#7e22ce; }
     #bun-poses button:disabled { opacity:.5; cursor:wait; }
-    #bun-status { color:#76449b; font:14px system-ui; margin:9px 12px; }
+    #bun-status { color:#76449b; font:500 18px/1.4 system-ui; margin:0 auto; padding:18px 10px; text-align:center; box-sizing:border-box; width:100%; }
     #mobile-controls { margin: 12px auto; }
 
     #mobile-controls button {
@@ -136,23 +137,32 @@
     #bun-sound {
       position: absolute;
       top: 12px;
-      left: 12px;
+      left: 50%; transform: translateX(-50%);
+      box-sizing:border-box; width:50px; height:40px; padding:0;
       margin: 0;
       z-index: 3;
     }
 
     #bun-colors {
       position: absolute;
-      top: 16px;
-      right: 12px;
+      top: 14px;
+      left: 12px;
       margin: 0;
       gap: 10px;
       z-index: 3;
     }
 
+    @media (max-width: 559px) {
+      #bun-poses { flex-direction:column; }
+      #bun-colors { gap:7px; }
+    }
+    @media (max-width: 339px) {
+      #bun-colors { flex-direction:column; gap:10px; }
+    }
+
     .pet-back-btn {
       display: table;
-      margin: 1.5rem auto;
+      margin: 0 auto 1.5rem;
       padding: 0.75rem 1.4rem;
       background: var(--brand-purple, #9333ea);
       color: white;
@@ -167,31 +177,6 @@
 <body>
 
   <h1> 🐰 Pet Bun 🥰 </h1>
-  <div id="pet-scene">
-  <div id="bun-colors">
-    <button data-fur="original" aria-pressed="true"
-      style="--fur: #b28a60" aria-label="Golden"
-      title="Golden"></button>
-
-    <button data-fur="snow" aria-pressed="false"
-      style="--fur: #f5f2ed" aria-label="White"
-      title="White"></button>
-
-    <button data-fur="espresso" aria-pressed="false"
-      style="--fur: #352822" aria-label="Brown"
-      title="Brown"></button>
-  </div>
-  <button id="bun-sound" aria-pressed="true"
-    aria-label="Bun sound">
-    🔊
-  </button>
-  </div>
-  <div id="bun-poses" role="group" aria-label="Bun’s pose">
-    <button data-pose="loaf" aria-pressed="false" disabled>Loaf</button>
-    <button data-pose="flop" aria-pressed="false" disabled>Flop</button>
-    <button data-pose="sploot" aria-pressed="false" disabled>Sploot</button>
-  </div>
-  <p id="bun-status" role="status">Getting Bun ready…</p>
   <div id="mobile-controls" hidden>
     <button id="pet-mode" aria-pressed="true">
       🖐️ Pet
@@ -201,6 +186,31 @@
     </button>
   </div>
 
+  <div id="pet-scene">
+  <div id="bun-colors">
+    <button data-fur="snow" aria-pressed="false"
+      style="--fur: #f5f2ed" aria-label="White"
+      title="White"></button>
+
+    <button data-fur="original" aria-pressed="true"
+      style="--fur: #b28a60" aria-label="Golden"
+      title="Golden"></button>
+
+    <button data-fur="espresso" aria-pressed="false"
+      style="--fur: #352822" aria-label="Brown"
+      title="Brown"></button>
+  </div>
+  <button id="bun-sound" aria-pressed="true"
+    aria-label="Bun sound">
+    🔊
+  </button>
+  <div id="bun-poses" role="group" aria-label="Bun’s pose">
+    <button data-pose="flop" aria-pressed="false" disabled>Flop</button>
+    <button data-pose="loaf" aria-pressed="false" disabled>Loaf</button>
+    <button data-pose="sploot" aria-pressed="false" disabled>Sploot</button>
+  </div>
+  </div>
+  <p id="bun-status" role="status">Getting Bun ready…</p>
   <a href="set.html" class="pet-back-btn"> Back to Set 🃏 </a>
   <script type="importmap">
   {
@@ -775,7 +785,7 @@
       const long = w[4]+w[5];
       const low = THREE.MathUtils.smoothstep(bunRelaxation,0,1);
       const center = 1.40 - low * (currentPose === "loaf" ? .49 : .83);
-      const distance = Math.max(5.52 - 1.00 * low + .75 * long, (4.07 + 1.40 * long + .36 * w[5]) / camera.aspect);
+      const distance = 1.035 * Math.max(5.52 - 1.00 * low + .75 * long, (4.07 + 1.40 * long + .36 * w[5]) / camera.aspect);
       camera.position.sub(controls.target).setLength(distance);
       controls.target.y = center;
       controls.target.z = .12 * w[5];
@@ -798,32 +808,45 @@
 
     const poseButtons = [...document.querySelectorAll("[data-pose]")];
     const poseNames = { loaf: "SettleToLoaf", flop: "Flop", sploot: "Sploot" };
-    let fixedPose = null, currentPose = null, action = null;
+    let selectedPose = null, currentPose = null, action = null;
     function showPose(name) {
       for (const button of poseButtons) button.setAttribute("aria-pressed", button.dataset.pose === name);
     }
     for (const button of poseButtons) {
       button.addEventListener("click", () => {
         const name = button.dataset.pose;
-        fixedPose = name;
-        showPose(name);
+        selectedPose = selectedPose === name ? null : name;
+        if (!selectedPose) lastPetTime = 0;
+        showPose(selectedPose);
+        updatePoseHint();
       });
     }
     
-    function setBunPosture(delta) {
+    function updatePoseHint() {
+      const pet = isTouchDevice ? "Tap or stroke" : "Click";
+      const hint = selectedPose === "loaf" ? "Loaf held · Select Loaf again to reset"
+        : selectedPose ? pet + " Bun to " + selectedPose + " · Select again to reset"
+        : isTouchDevice ? "Tap or stroke Bun to pet" : "Click Bun to pet";
+      document.getElementById("bun-status").textContent = hint + (isTouchDevice ? "" : " · Drag to rotate");
+    }
+
+    function setBunPosture(delta, petting) {
       if (!bunMixer) return;
-      const desired = fixedPose;
+      // Manual Loaf holds. The other buttons choose the response to petting.
+      const desired = selectedPose === "loaf" || petting ? (selectedPose || "loaf") : null;
       if (currentPose === null && desired) {
         currentPose = desired;
         action = bunActions[poseNames[currentPose]];
         action.reset().play();
         action.paused = true;
-        showPose(currentPose);
+
       }
       if (!currentPose) return;
       const duration = action.getClip().duration;
       const lowering = currentPose === desired;
-      const rate = lowering ? 1 / duration : -1 / 1.38;
+      // Finish a full descent within the five-second pet window.
+      const seconds = currentPose === "flop" ? 3.6 : 4.2;
+      const rate = lowering ? 1 / seconds : -1 / 3.1;
       bunRelaxation = THREE.MathUtils.clamp(bunRelaxation + delta * rate, 0, 1);
       action.time = duration * bunRelaxation;
       bunMixer.update(0);
@@ -1070,9 +1093,7 @@
           );
           tintExtensions(selectedFur);
           for (const button of poseButtons) button.disabled = false;
-          document.getElementById("bun-status").textContent = isTouchDevice
-            ? "Tap or stroke Bun to pet · Pick a pose below"
-            : "Click Bun to pet · Drag to rotate";
+          updatePoseHint();
         }
       },
       undefined,
@@ -1138,7 +1159,7 @@
         rabbitFur.brush(firstHit, now / 1000);
         if (firstHit) {
           lastPetTime = now;
-          // A stationary click needs a second nearby sample to bend the coat
+          // A stationary click needs a second nearby sample to bend the coat.
           if (event.pointerType === "mouse") {
             pointer.y -= 0.025;
             rabbitFur.brush(rabbitFur.pick(pointer, camera), now / 1000);
@@ -1187,13 +1208,8 @@
         ? "🔊"
         : "🔇";
 
-      soundButton.setAttribute(
-        "aria-pressed", bunSoundEnabled
-      );
-
-      if (bunSoundEnabled) {
-        bunPurr.play().catch(() => {});
-      }
+      soundButton.setAttribute("aria-pressed", bunSoundEnabled);
+      if (bunSoundEnabled) { bunPurr.play().catch(() => {}); }
     });
 
     // Unlock audio after user interaction
@@ -1226,7 +1242,6 @@
 
     function animate() {
       requestAnimationFrame(animate);
-
       petAtPointer();
 
       // Relaxing eyes during petting
@@ -1282,10 +1297,10 @@
       }
 
       const delta = Math.min(bunClock.getDelta(), 0.1);
-      setBunPosture(delta);
+      setBunPosture(delta, isBeingPetted);
       // Gradual sleepy eyes
       bunSleepiness = THREE.MathUtils.clamp(
-        bunSleepiness + (isBeingPetted ? delta / 3 : fixedPose && currentPose === fixedPose ? delta / 1.35 : -delta / 1.8),
+        bunSleepiness + (isBeingPetted ? delta / 3 : selectedPose === "loaf" && currentPose === "loaf" ? delta / 1.35 : -delta / 1.8),
         0,
         1
       );
@@ -1307,7 +1322,7 @@
       );
 
       bunPurr.volume = purrVolume;
-      // Hearts during relaxed petting
+      // Hearts during petting
       if (
         realisticBun &&
         isBeingPetted &&
