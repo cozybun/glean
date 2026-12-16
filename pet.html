@@ -785,7 +785,7 @@
       const long = w[4]+w[5];
       const low = THREE.MathUtils.smoothstep(bunRelaxation,0,1);
       const center = 1.40 - low * (currentPose === "loaf" ? .49 : .83);
-      const distance = 1.035 * Math.max(5.52 - 1.00 * low + .75 * long, (4.07 + 1.40 * long + .36 * w[5]) / camera.aspect);
+      const distance = 1.06 * Math.max(5.52 - 1.00 * low + .75 * long, (4.07 + 1.40 * long + .36 * w[5]) / camera.aspect);
       camera.position.sub(controls.target).setLength(distance);
       controls.target.y = center;
       controls.target.z = .12 * w[5];
