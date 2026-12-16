@@ -187,7 +187,6 @@
   </button>
   </div>
   <div id="bun-poses" role="group" aria-label="Bun’s pose">
-    <button data-pose="sit" aria-pressed="true" disabled>Sit</button>
     <button data-pose="loaf" aria-pressed="false" disabled>Loaf</button>
     <button data-pose="flop" aria-pressed="false" disabled>Flop</button>
     <button data-pose="sploot" aria-pressed="false" disabled>Sploot</button>
@@ -799,27 +798,21 @@
 
     const poseButtons = [...document.querySelectorAll("[data-pose]")];
     const poseNames = { loaf: "SettleToLoaf", flop: "Flop", sploot: "Sploot" };
-    const cycle = Object.keys(poseNames);
-    let fixedPose = null, currentPose = null, action = null, nextPose = 0;
-    let completedRest = false, autoTime = 0;
+    let fixedPose = null, currentPose = null, action = null;
     function showPose(name) {
       for (const button of poseButtons) button.setAttribute("aria-pressed", button.dataset.pose === name);
     }
     for (const button of poseButtons) {
       button.addEventListener("click", () => {
         const name = button.dataset.pose;
-        fixedPose = name === "sit" ? null : name;
-        lastPetTime = 0;
-        autoTime = 0;
+        fixedPose = name;
         showPose(name);
       });
     }
     
-    function setBunPosture(delta, petting) {
+    function setBunPosture(delta) {
       if (!bunMixer) return;
-      if (!petting) autoTime = 0;
-      else autoTime += delta;
-      const desired = fixedPose || (petting ? (currentPose || cycle[nextPose]) : null);
+      const desired = fixedPose;
       if (currentPose === null && desired) {
         currentPose = desired;
         action = bunActions[poseNames[currentPose]];
@@ -830,24 +823,13 @@
       if (!currentPose) return;
       const duration = action.getClip().duration;
       const lowering = currentPose === desired;
-      // A sustained stroke starts a slow rest. Pose buttons play at clip speed.
-      let rate = 1 / duration;
-      if (!fixedPose && lowering) {
-        if (currentPose === "loaf") rate = 1/7;
-        if (currentPose === "sploot") rate = 1/5.5;
-        if (currentPose === "flop" && bunRelaxation < .29 && autoTime < 2.6) rate = .115;
-      }
-      if (!lowering) rate = -1 / (fixedPose ? 1.38 : currentPose === "flop" ? 2.1 : 3.1);
+      const rate = lowering ? 1 / duration : -1 / 1.38;
       bunRelaxation = THREE.MathUtils.clamp(bunRelaxation + delta * rate, 0, 1);
       action.time = duration * bunRelaxation;
       bunMixer.update(0);
-      if (!fixedPose && bunRelaxation === 1) completedRest = true;
       if (!lowering && bunRelaxation === 0) {
         action.stop();
-        if (completedRest) nextPose = (nextPose + 1) % cycle.length;
-        completedRest = false;
         currentPose = action = null;
-        if (!fixedPose) showPose("sit");
       }
     }
 
@@ -1054,7 +1036,6 @@
         if (bunBody?.isMesh) {
           earMesh = bunBody;
           earVertices = [];
-
           const positions = bunBody.geometry.attributes.position;
 
           for (let i = 0; i < positions.count; i++) {
@@ -1090,8 +1071,8 @@
           tintExtensions(selectedFur);
           for (const button of poseButtons) button.disabled = false;
           document.getElementById("bun-status").textContent = isTouchDevice
-            ? "Stroke Bun to relax, or pick a pose."
-            : "Move over Bun to pet · Drag to rotate";
+            ? "Tap or stroke Bun to pet · Pick a pose below"
+            : "Click Bun to pet · Drag to rotate";
         }
       },
       undefined,
@@ -1101,7 +1082,8 @@
       }
     );
 
-    // Mouse hover strokes the coat. Dragging the mouse rotates the camera. A touch or pen stroke only pets while the mobile Pet mode is active.
+    // Mouse clicks pet on release. Reserve drags for OrbitControls.
+    let press = null;
     const pointer = new THREE.Vector2();
     let lastPetTime = 0;
     let pendingStroke = false;
@@ -1117,6 +1099,7 @@
     }
 
     function endStroke(event) {
+      if (!event || press?.id === event.pointerId) press = null;
       if (event && event.pointerId !== strokePointer) return;
       petAtPointer();
       strokePointer = null;
@@ -1125,9 +1108,17 @@
 
     function trackPet(event) {
       if (!rabbitFur || !event.isPrimary) return;
-      const valid = event.pointerType === "mouse"
-        ? event.buttons === 0
-        : mobileMode === "pet" && event.buttons !== 0;
+      if (event.pointerType === "mouse") {
+        if (event.type === "pointerdown") {
+          press = event.button === 0 ? {id:event.pointerId, x:event.clientX, y:event.clientY} : null;
+          return;
+        }
+        if (!press || press.id !== event.pointerId) return;
+        if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) press = null;
+        if (event.type !== "pointerup" || !press || event.button !== 0) return;
+        press = null;
+      }
+      const valid = event.pointerType === "mouse" || (mobileMode === "pet" && event.buttons !== 0);
       if (!valid) {
         endStroke(event);
         return;
@@ -1145,7 +1136,14 @@
         const firstHit = rabbitFur.pick(pointer, camera);
         const now = performance.now();
         rabbitFur.brush(firstHit, now / 1000);
-        if (firstHit && event.type === "pointermove") lastPetTime = now;
+        if (firstHit) {
+          lastPetTime = now;
+          // A stationary click needs a second nearby sample to bend the coat
+          if (event.pointerType === "mouse") {
+            pointer.y -= 0.025;
+            rabbitFur.brush(rabbitFur.pick(pointer, camera), now / 1000);
+          }
+        }
         return;
       }
       pendingStroke = true;
@@ -1154,6 +1152,9 @@
     const canvas = renderer.domElement;
     canvas.addEventListener("pointerdown", trackPet);
     canvas.addEventListener("pointermove", trackPet);
+    canvas.addEventListener("pointerup", event => {
+      if (event.pointerType === "mouse") trackPet(event);
+    });
     for (const eventName of ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"]) {
       canvas.addEventListener(eventName, endStroke);
     }
@@ -1281,7 +1282,7 @@
       }
 
       const delta = Math.min(bunClock.getDelta(), 0.1);
-      setBunPosture(delta, isBeingPetted);
+      setBunPosture(delta);
       // Gradual sleepy eyes
       bunSleepiness = THREE.MathUtils.clamp(
         bunSleepiness + (isBeingPetted ? delta / 3 : fixedPose && currentPose === fixedPose ? delta / 1.35 : -delta / 1.8),
@@ -1295,7 +1296,7 @@
       const targetPurrVolume =
         bunSoundEnabled && realisticBun && isBeingPetted
           ? THREE.MathUtils.smoothstep(
-              bunRelaxation, 0.25, 0.95
+              bunSleepiness, 0.25, 0.95
             ) * 0.35
           : 0;
 
@@ -1310,7 +1311,7 @@
       if (
         realisticBun &&
         isBeingPetted &&
-        bunRelaxation >= 0.99 &&
+        bunSleepiness >= 0.99 &&
         time - lastHeartTime >= 1.5
       ) {
         spawnBunHeart();
