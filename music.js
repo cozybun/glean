@@ -1,23 +1,62 @@
 (() => {
-  const MUSIC_KEY = "temps-music-state-v1";
   const VOLUME_STEPS = [0, 0.33, 0.67];
   const VOLUME_ICONS = ["🔇", "🔉", "🔊"];
   const VOLUME_LABELS = ["0", "33", "67"];
 
-  const musicPlaylist = [
+  const mainMusicPlaylist = [
+    { title: "Dreamcore Tone", src: "audio/1 Dreamcore Tone.wav" },
+    { title: "Dreamcore Ice Cream", src: "audio/2 Dreamcore Ice Cream.wav" },
+    { title: "Dreamcore Lost", src: "audio/3 Dreamcore Lost.wav" },
+    { title: "Dreamcore Oddity", src: "audio/4 Dreamcore Oddity.wav" },
+    { title: "Dreamcore Tone 2", src: "audio/5 Dreamcore Tone 2.wav" },
+    { title: "Dreamcore Purgatory", src: "audio/6 Dreamcore Purgatory.wav" },
+    { title: "Dreamcore Winter", src: "audio/7 Dreamcore Winter.wav" },
+    { title: "Dreamcore Fragments", src: "audio/8 Dreamcore Fragments.wav" },
+
+    { title: "Dreamcore Nostalgia", src: "audio/1 Dreamcore Nostalgia.wav" },
+    { title: "Dreamcore Carousel", src: "audio/2 Dreamcore Carousel.wav" },
+    { title: "Broken Dreamcore Fragment", src: "audio/3 Broken Dreamcore Fragment.wav" },
+    { title: "Rewind the Dream", src: "audio/4 Rewind the Dream.wav" },
+    { title: "Home Sweet Home", src: "audio/5 Home Sweet Home.wav" },
+    { title: "Dreaming Night and Day", src: "audio/6 Dreaming Night and Day.wav" },
+    { title: "Dreamcore Dome", src: "audio/7 Dreamcore Dome.wav" },
+
+    { title: "Dreamcore Island", src: "audio/1 Dreamcore Island.wav" },
+    { title: "Alone in the Dream Again", src: "audio/2 Alone in the Dream Again.wav" },
+    { title: "Dreamcore Galaxy", src: "audio/3 Dreamcore Galaxy.wav" },
+    { title: "Dreamcore Radio", src: "audio/4 Dreamcore Radio.wav" },
+    { title: "Dreamcore Waffles", src: "audio/5 Dreamcore Waffles.wav" },
+    { title: "Sad Dream", src: "audio/6 Sad Dream.wav" },
+    { title: "Dark Dreamcore Galaxy", src: "audio/7 Dark Dreamcore Galaxy.wav" },
+    { title: "Dreamcore Memories", src: "audio/8 Dreamcore Memories.wav" },
+
+    { title: "Dream Dial 99", src: "audio/1 Dream Dial 99.wav" },
+    { title: "Lucid Dreamcore Gold.wav", src: "audio/2 Lucid Dreamcore Gold.wav" },
+    { title: "Dream Ache FM", src: "audio/3 Dream Ache FM.wav" },
+    { title: "Dream System Revival", src: "audio/4 Dream System Revival.wav" },
+    { title: "Dreams on Demand", src: "audio/5 Dreams on Demand.wav" },
+    { title: "Dreamline Express", src: "audio/6 Dreamline Express.wav", gain: 0.5 },
+    { title: "Dreamstate 2000", src: "audio/7 Dreamstate 2000.wav" },
+    { title: "Dream Damage Deluxe", src: "audio/8 Dream Damage Deluxe.wav" },
+  ]
+
+  const minigamesMusicPlaylist = [
     { title: "Emerald Canopy", src: "audio/1_emerald_canopy.flac" },
     { title: "Frostbound Echoes", src: "audio/2_frostbound_echoes.flac" },
-    { title: "Verdant Labyrinth", src: "audio/3_verdant_labyrinth.flac" },
-    { title: "Abyssal Dreams", src: "audio/4_abyssal_dreams.flac" },
-    { title: "Crimson Decay", src: "audio/5_crimson_decay.flac" },
-    { title: "Celestial Radiance", src: "audio/6_celestial_radiance.flac" },
-    { title: "Stone Whispers", src: "audio/7_stone_whispers.flac" },
-    { title: "Neon Spores", src: "audio/8_neon_spores.flac" },
-    { title: "Infernal Heartbeat", src: "audio/9_infernal_heartbeat.flac" },
-    { title: "Apex Confrontation", src: "audio/10_apex_confrontation.mp3" },
-    { title: "Sands of Time", src: "audio/11_sands_of_time.mp3" },
-    { title: "Hurry Up", src: "audio/12_hurry_up.flac" }
+    { title: "Celestial Radiance", src: "audio/6_celestial_radiance.flac" }
   ];
+
+  const isMinigame = /(?:^|\/)set(?:\.html)?\/?$/i.test(
+    window.location.pathname
+  );
+  
+  const musicPlaylist = isMinigame
+    ? minigamesMusicPlaylist
+    : mainMusicPlaylist;
+  
+  const MUSIC_KEY = isMinigame
+    ? "glean-music-minigames-v2"
+    : "glean-music-main-v1";
 
   const SCORE_LOOPS = {
     good: [
@@ -35,6 +74,11 @@
   const status = document.getElementById("musicStatus");
 
   if (!audio) return;
+  audio.preload = "none";
+  audio.loop = false;
+  audio.defaultPlaybackRate = 0.8;
+  audio.playbackRate = 0.8;
+  audio.preservesPitch = true;
 
   const safeReadStorage = () => {
     try {
@@ -44,12 +88,12 @@
     }
   };
   const saved = safeReadStorage();
-
   const clampIndex = (i) => ((i % musicPlaylist.length) + musicPlaylist.length) % musicPlaylist.length;
 
   let trackIndex = Number.isInteger(saved.trackIndex) ? saved.trackIndex : 0;
-  const savedTrackIndex = Number.isInteger(saved.trackIndex) ? saved.trackIndex : 0;
-  const savedTime = Number.isFinite(saved.time) ? saved.time : 0;
+  let ambientTime = Number.isFinite(saved.time)
+    ? Math.max(0, saved.time)
+    : 0;
   const savedSessionVolume = Number(sessionStorage.getItem("glean-music-volume"));
   
   let volumeStep =  // muted if no session preference
@@ -60,40 +104,36 @@
       : 0;
 
   let hasUserGesture = false;
-  let isApplyingSavedTime = true;
   let scoreMode = null;
   let scoreTrackIndex = 0;
 
+  const resetAudio = () => {
+    audio.pause();
+  
+    if (audio.hasAttribute("src")) {
+      audio.removeAttribute("src");
+      audio.load();
+    }
+  };
+  
   const setTrack = (i, restoreProgress = false) => {
+    resetAudio();
+  
     scoreMode = null;
     trackIndex = clampIndex(i);
-    const track = musicPlaylist[trackIndex];
-    if (!track || !track.src) return;
-
-    audio.src = track.src;
-    applyVolume();
-    audio.load();
-
-    if (restoreProgress && isApplyingSavedTime && trackIndex === clampIndex(savedTrackIndex) && savedTime > 0) {
-      audio.currentTime = Math.max(0, savedTime);
-    } else {
-      audio.currentTime = 0;
+  
+    if (!restoreProgress) {
+      ambientTime = 0;
     }
-    isApplyingSavedTime = false;
   };
-
+  
   const setScoreTrack = () => {
-    const list = SCORE_LOOPS[scoreMode];
-    if (!list || !list.length) return;
-    const track = list[scoreTrackIndex];
-    audio.src = track;
-    applyVolume();
-    audio.load();
-    audio.currentTime = 0;
+    resetAudio();
   };
 
   const startScoreLoop = (mode) => {
     if (!SCORE_LOOPS[mode]) return;
+    saveState();
     scoreMode = mode;
     scoreTrackIndex = 0;
     setScoreTrack();
@@ -103,7 +143,11 @@
 
   const applyVolume = () => {
     const vol = VOLUME_STEPS[volumeStep];
-    audio.volume = vol;
+    const gain = scoreMode
+      ? 1
+      : (musicPlaylist[trackIndex]?.gain ?? 1);
+  
+    audio.volume = vol * gain;
     audio.muted = vol === 0;
   };
 
@@ -112,11 +156,17 @@
     try {
       sessionStorage.setItem("glean-music-volume", String(volumeStep));
   
+      if (!scoreMode && audio.hasAttribute("src") && audio.readyState >= 1) {
+        ambientTime = Number.isFinite(audio.currentTime)
+          ? audio.currentTime
+          : ambientTime;
+      }
+  
       localStorage.setItem(
         MUSIC_KEY,
         JSON.stringify({
           trackIndex,
-          time: Number.isFinite(audio.currentTime) ? audio.currentTime : 0
+          time: ambientTime
         })
       );
     } catch {}
@@ -138,15 +188,39 @@
 
   const tryPlay = async () => {
     if (!isMusicEnabled() || !hasUserGesture) return;
+  
     try {
+      const src = scoreMode
+        ? SCORE_LOOPS[scoreMode]?.[scoreTrackIndex]
+        : musicPlaylist[trackIndex]?.src;
+  
+      if (!src) return;
+  
+      if (audio.getAttribute("src") !== src) {
+        audio.src = src;
+        applyVolume();
+        audio.load();
+        audio.playbackRate = audio.defaultPlaybackRate;
+  
+        if (!scoreMode && ambientTime > 0) {
+          audio.currentTime = ambientTime;
+        }
+      }
+  
       await audio.play();
+  
       if (status) status.textContent = "Playing";
+  
     } catch (err) {
+      if (err.name === "AbortError") return;
+  
       console.error("Playback failed:", err);
-      volumeStep = 0;  // keep enabled state as muted fallback when autoplay blocked
+      volumeStep = 0;
       applyVolume();
-      if (status) status.textContent = "Tap again to enable";
       updateUi();
+  
+      if (status) status.textContent = "Tap again to enable";
+  
       saveState();
     }
   };
@@ -210,13 +284,18 @@
   window.playGoodScoreMusic = () => startScoreLoop("good");
   window.playBadScoreMusic = () => startScoreLoop("bad");
   window.stopScoreMusicLoop = () => {
-    scoreMode = null;
-    setTrack(trackIndex, false);
+    if (scoreMode) {
+      setTrack(trackIndex, true);
+    }
   };
-
+  
   window.playMusic = () => {
     hasUserGesture = true;
-    setTrack(trackIndex, false);
+  
+    if (scoreMode) {
+      setTrack(trackIndex, true);
+    }
+  
     if (isMusicEnabled()) tryPlay();
   };
   window.playMusicPlaylist = (state = "ambient") => {
