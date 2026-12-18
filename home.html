@@ -1886,14 +1886,17 @@
     
       const streak = Math.max(0, Number(stats.current_streak) || 0);
       const coins = Math.max(0, Number(stats.total_coins) || 0);
-      const backupStage = !user?.email && streak < 3;
       
       if (!backupStage && (stats.met_rivals || streak >= 5 || coins >= 1000)) {
         section.hidden = true;
         return;
       }
     
-      const backupStage = !user?.email && streak < 3;
+      const recordStreak = Math.max(
+        streak,
+        Number(stats.record_streak) || 0
+      );      
+      const backupStage = !user?.email && recordStreak < 3;
       const streakGoal = backupStage ? 3 : 5;
     
       document.getElementById("progress-title").textContent = backupStage ? "🔐 Unlock Account Backup" : "🐍 Unlock Rivals 🐺";
@@ -1919,7 +1922,7 @@
     
       const { data, error } = await client
         .from("user_stats")
-        .select("current_streak,total_coins,met_rivals")
+        .select("current_streak,record_streak,total_coins,met_rivals")
         .eq("user_id", user.id)
         .maybeSingle();
     
