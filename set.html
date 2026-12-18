@@ -301,7 +301,7 @@
       }
     }
     
-    #musicToggle {
+    #musicToggle, #setSoundToggle {
       width: 1.8rem;
       height: 1.8rem;
       border: 1px solid #888;
@@ -317,13 +317,13 @@
       pointer-events: auto;
     }
     
-    #musicToggle:hover {
+    #musicToggle:hover, #setSoundToggle:hover {
       transform: translateY(-1px);
       background: #f8fafc;
       box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
     }
     
-    #musicToggle:active { transform: scale(0.96); }
+    #musicToggle:active, #setSoundToggle:active { transform: scale(0.96); }
     #pet-reward-btn[hidden] { display: none !important; }
   </style>
 </head>
@@ -340,6 +340,14 @@
       🔇
     </button>
     <span id="musicStatus" aria-live="polite" style="display:none;"></span>
+    <button
+      id="setSoundToggle"
+      type="button"
+      aria-label="Toggle sound effects"
+      title="Toggle sound effects"
+      aria-pressed="true"
+    > 🔔 </button>
+    
   </div>
   <main>
     <a href="home.html" class="set-home-btn"> Go to Home </a>
@@ -404,7 +412,104 @@
 
   </main>
   <script>    
+
+  let setAudioContext = null;
+  let setSoundsEnabled = true;
   
+  try {
+    setSoundsEnabled =
+      localStorage.getItem("glean_set_sounds") !== "off";
+  } catch {}
+  
+  const setSoundToggle = document.getElementById("setSoundToggle");
+  
+  function updateSetSoundToggle() {
+    setSoundToggle.textContent = setSoundsEnabled ? "🔔" : "🔕";
+    setSoundToggle.setAttribute("aria-pressed", String(setSoundsEnabled));
+  }
+  
+  updateSetSoundToggle();
+  
+  setSoundToggle.addEventListener("click", () => {
+    setSoundsEnabled = !setSoundsEnabled;
+  
+    try {
+      localStorage.setItem(
+        "glean_set_sounds",
+        setSoundsEnabled ? "on" : "off"
+      );
+    } catch {}
+  
+    updateSetSoundToggle();
+  
+    if (setSoundsEnabled) playSetSound("pop");
+  });
+  
+  async function playSetSound(type) {
+    if (!setSoundsEnabled) return;
+  
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+  
+      if (!setAudioContext) {
+        setAudioContext = new AudioContext();
+      }
+  
+      const ctx = setAudioContext;
+  
+      if (ctx.state !== "running") {
+        await ctx.resume();
+      }
+  
+      if (!setSoundsEnabled) return;
+  
+      const now = ctx.currentTime + 0.01;
+  
+      function tone(freq, start, duration, volume, endFreq = freq) {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+  
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(freq, start);
+        oscillator.frequency.exponentialRampToValueAtTime(
+          endFreq, start + duration
+        );
+  
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+  
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+  
+        oscillator.start(start);
+        oscillator.stop(start + duration);
+      }
+  
+      function bell(freq, start, duration, volume) {
+        tone(freq, start, duration, volume);
+        tone(freq * 2, start, duration * 0.65, volume * 0.15);
+      }
+  
+      if (type === "pop") {
+        tone(520, now, 0.08, 0.07, 280);
+      }
+  
+      if (type === "set") {
+        bell(659.25, now, 0.20, 0.10);
+        bell(880, now + 0.10, 0.28, 0.12);
+      }
+  
+      if (type === "win") {
+        bell(523.25, now, 0.30, 0.10);
+        bell(659.25, now + 0.14, 0.35, 0.11);
+        bell(1046.50, now + 0.28, 0.50, 0.13);
+      }
+    } catch (error) {
+      console.warn("Set sound unavailable:", error);
+    }
+  }
   const stripePattern = `
     <svg width="0" height="0" aria-hidden="true"
          xmlns="http://www.w3.org/2000/svg">
@@ -474,7 +579,9 @@
     document.getElementById("set-count").textContent = `Sets found: ${result.sets}`;
 
     const message = document.getElementById("set-message");
-    message.textContent = "Daily Set completed! 🎉";
+    message.textContent = result.rewardGranted
+      ? "Daily Set completed! 🎉 (+1 🪙)"
+      : "Daily Set completed! 🎉";
     message.style.color = "var(--brand-green)";
 
     const minutes = Math.floor(result.seconds / 60);
@@ -619,7 +726,7 @@
 
       const { data, error } = await client
         .from("daily_set")
-        .select("date, sets_found, seconds, mistakes")
+        .select("date, sets_found, seconds, mistakes, reward_granted")
         .eq("user_id", session.user.id)
         .eq("date", dailyDate)
         .maybeSingle();
@@ -632,7 +739,8 @@
         date: data.date,
         sets: data.sets_found,
         seconds: data.seconds,
-        mistakes: data.mistakes
+        mistakes: data.mistakes,
+        rewardGranted: data.reward_granted === true
       };
 
     } catch (error) {
@@ -697,7 +805,8 @@
         date: data.date,
         sets: data.sets_found,
         seconds: data.seconds,
-        mistakes: data.mistakes
+        mistakes: data.mistakes,
+        rewardGranted: data.reward_granted === true
       };
 
     } catch (error) {
@@ -1114,6 +1223,7 @@
       
       card.classList.add("selected");
       const chosenCards = [...document.querySelectorAll(".set-card.selected")];
+      if (chosenCards.length < 3) { playSetSound("pop"); }
   
       if (chosenCards.length === 3) {
         const message = document.getElementById("set-message");
@@ -1199,7 +1309,10 @@
           }))
         ];
         
-        if (!boardHasSet(remainingPool)) {
+        const gameComplete = !boardHasSet(remainingPool);
+        playSetSound(gameComplete ? "win" : "set");
+        
+        if (gameComplete) {
           const elapsedSeconds = Math.max(
             1,
             Math.floor((performance.now() - setStartTime) / 1000)
