@@ -308,8 +308,7 @@ export async function claimBackupUsername(uid, rawUsername) {
 }
 
 // Prompt user to save email & username
-export async function promptAndSaveBackupEmail(currentStreak) {
-  if (currentStreak < BACKUP_EMAIL_STREAK) return;
+export async function promptAndSaveBackupEmail() {
 
   const {
     data: { user },
@@ -317,21 +316,31 @@ export async function promptAndSaveBackupEmail(currentStreak) {
   } = await client.auth.getUser();
 
   if (userErr || !user) return;
-
   const needsEmail = !user.email;
   const needsUsername = !Boolean(getBackupUsernameFromMetadata(user));
 
   if (!needsEmail && !needsUsername) return;
+    const { data: stats, error: statsErr } = await client
+    .from("user_stats")
+    .select("current_streak,record_streak")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  
+  if (statsErr || !stats) return;  
+  const recordStreak = Math.max(
+    Number(stats.current_streak) || 0,
+    Number(stats.record_streak) || 0
+  );
 
   const lastPromptedAt = user.user_metadata?.backup_email_prompted_at;
-  if (!isPromptDue(currentStreak, lastPromptedAt)) return;
-
+  if (!isPromptDue(recordStreak, lastPromptedAt)) return;
+  
   const saved = [];
   let emailNeedsConfirm = false;
 
   if (needsEmail) {
     const raw = window.prompt(
-      `🎉 ${BACKUP_EMAIL_STREAK}+ day streak! Save a backup email to recover your account across devices:`
+      `🎉 You've unlocked Account Backup! Save a backup email to recover your account across devices:`
     );
 
     if (!raw) {
@@ -2157,7 +2166,6 @@ async function handleDailySubmit(e) {
           forecastDate
         );
     if (streakResult.ok) {
-      await promptAndSaveBackupEmail(streakResult.data.current_streak);
       setStatus(`<span style="color:#16a34a;">${streakResult.message}</span>`, true);
     } else if (
       streakResult.reason === "WAITING_FOR_THIRD_FORECAST" ||
@@ -2177,6 +2185,7 @@ async function handleDailySubmit(e) {
       );
     }
 
+    await promptAndSaveBackupEmail();
     lazyModeActive = false;  // only reset lazy state and clear pending pointers after a successful save
     lazyEdited = false;
     toggleLazyBadge(false);
