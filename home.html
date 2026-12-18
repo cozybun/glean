@@ -319,6 +319,7 @@
     }
     
     #rivals-progress[hidden] { display: none; }
+    #rivals-progress [hidden] { display: none !important; }
     #rivals-progress p { margin: 0.8rem 0 0.4rem; }
     
     #rivals-progress h3 {
@@ -719,15 +720,15 @@
     </div>
 
   <section id="rivals-progress" hidden>
-    <h3> 🐍 Unlock Rivals 🐺 </h3>
+    <h3 id="progress-title"> 🐍 Unlock Rivals 🐺 </h3>
   
     <p> 🌟 Streak: <span id="rivals-streak-text"> 0 / 5 days </span></p>
     <progress id="rivals-streak-bar" value="0" max="5"></progress>
   
-    <p> 🪙 Total Coins: <span id="rivals-coins-text"> 0 / 1,000 </span></p>
+    <p id="rivals-coins-label"> 🪙 Total Coins: <span id="rivals-coins-text"> 0 / 1,000 </span></p>
     <progress id="rivals-coins-bar" value="0" max="1000"></progress>
   
-    <p> Reach either milestone to unlock Rivals! </p>
+    <p id="progress-description"> Reach either milestone to unlock Rivals! </p>
   </section>
     
   <div class="category-buttons">
@@ -1874,29 +1875,41 @@
         toast.hidden = false;
     }
 
-    function updateRivalsProgress(stats) {
+    function updateRivalsProgress(stats, user) {
       const section = document.getElementById("rivals-progress");
       if (!section) return;
     
-      if (!stats || stats.met_rivals) {
+      if (!stats) {
         section.hidden = true;
         return;
       }
     
       const streak = Math.max(0, Number(stats.current_streak) || 0);
       const coins = Math.max(0, Number(stats.total_coins) || 0);
-    
-      if (streak >= 5 || coins >= 1000) {  // hide progress once either unlock requirement is met
+      const backupStage = !user?.email && streak < 3;
+      
+      if (!backupStage && (stats.met_rivals || streak >= 5 || coins >= 1000)) {
         section.hidden = true;
         return;
       }
     
-      document.getElementById("rivals-streak-bar").value = Math.min(streak, 5);
-      document.getElementById("rivals-streak-text").textContent = `${streak} / 5 days`;
+      const backupStage = !user?.email && streak < 3;
+      const streakGoal = backupStage ? 3 : 5;
     
+      document.getElementById("progress-title").textContent = backupStage ? "🔐 Unlock Account Backup" : "🐍 Unlock Rivals 🐺";
+      document.getElementById("rivals-streak-bar").max = streakGoal;
+      document.getElementById("rivals-streak-bar").value = Math.min(streak, streakGoal);    
+      document.getElementById("rivals-streak-text").textContent = `${streak} / ${streakGoal} days`;
+    
+      document.getElementById("rivals-coins-label").hidden = backupStage;
+      document.getElementById("rivals-coins-bar").hidden = backupStage;
       document.getElementById("rivals-coins-bar").value = Math.min(coins, 1000);
-      document.getElementById("rivals-coins-text").textContent =
-        `${coins.toLocaleString()} / 1,000`;
+      document.getElementById("rivals-coins-text").textContent = `${coins.toLocaleString()} / 1,000`;
+    
+      document.getElementById("progress-description").textContent =
+        backupStage
+          ? "Reach a 3-day streak to unlock Account Backup!"
+          : "Reach either milestone to unlock Rivals!";
     
       section.hidden = false;
     }
@@ -1916,7 +1929,7 @@
       }
     
       if (!data) return;      
-      updateRivalsProgress(data);
+      updateRivalsProgress(data, user);
       if (data.met_rivals) return;  // already dismissed on any device
       const storageKey = `glean_met_rivals${user.id}`;
     
