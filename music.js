@@ -147,7 +147,7 @@
       ? 1
       : (musicPlaylist[trackIndex]?.gain ?? 1);
   
-    audio.volume = vol * gain;
+    audio.volume = vol * gain * (scoreMode ? 1 : 0.5);
     audio.muted = vol === 0;
   };
 
