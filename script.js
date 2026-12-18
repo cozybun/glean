@@ -11,7 +11,7 @@ let hourlyCurrentDateKey = '';
 let isDailyPage = false;
 let isHourlyPage = false;
 let createAnonSessionPromise = null;  // session promise-tracking with global scope
-const BACKUP_EMAIL_STREAK = 5;
+const BACKUP_EMAIL_STREAK = 3;
 const BACKUP_EMAIL_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 
 const FORECAST_SOURCES = {
@@ -331,7 +331,7 @@ export async function promptAndSaveBackupEmail(currentStreak) {
 
   if (needsEmail) {
     const raw = window.prompt(
-      "🎉 5+ day streak! Save a backup email to recover your account across devices:"
+      `🎉 ${BACKUP_EMAIL_STREAK}+ day streak! Save a backup email to recover your account across devices:`
     );
 
     if (!raw) {
