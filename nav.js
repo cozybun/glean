@@ -15,21 +15,21 @@
 
   drawer.innerHTML = `
     <div class="glean-nav-header">
-      <strong>Glean 🐰</strong>
+      <strong> Glean 🔮 </strong>
       <button id="glean-nav-close" type="button"
         aria-label="Close navigation">×</button>
     </div>
 
     <nav class="glean-nav-links">
-      <a href="/home">🏠 Home</a>
+      <a href="/home"> 🏠 Home </a>
 
       <div class="glean-nav-label">Forecasting</div>
       <a href="/finance"> 📈 Finance </a>
       <a href="/temps"> 🌞 Temps </a>
       <a href="/qs"> 🧠 Questions </a>
 
-      <div class="glean-nav-label">Minigames</div>
-      <a href="/set?mode=pet"> 🐾 Pet Set </a>
+      <div class="glean-nav-label"> 🎮 Minigames </div>
+      <a href="/set"> 🃏 Set </a>
 
       <hr>
       <a href="/history"> 📅 History </a>
