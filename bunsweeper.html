@@ -1,6 +1,660 @@
-const ROWS = 18;
-const COLS = 18;
-const HAZARDS = 60;
-const MAX_LIVES = 3;
-const STARTING_CREDITS = 0;
-const TILES_PER_CREDIT = 50;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bunsweeper 🐰 | Glean</title>
+
+  <style>
+    :root {
+      --bg: #faf7ff;
+      --purple: #9370DB;
+      --green: #3E9B0A;
+      --hidden-tile: #b8d8a0;
+      --revealed-tile: #edf4e6;
+      --tile-border: #a4bf92;
+      --tile-size: 32px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 1rem;
+      background: var(--bg);
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      color: #374151;
+    }
+
+    h1 {
+      color: var(--purple);
+      margin: 1rem 0;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .game-stats {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1rem auto;
+      font-weight: bold;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .control-btn {
+      background: var(--purple);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
+      font-weight: bold;
+    }
+
+    .control-btn:hover {
+      background: #805cc8;
+    }
+
+    #markBtn.active {
+      background: var(--green);
+    }
+
+    #instructions {
+      max-width: 600px;
+      margin: 0.8rem auto;
+      line-height: 1.6;
+      color: #6b7280;
+      font-size: 0.95rem;
+    }
+
+    #status {
+      min-height: 2.5rem;
+      font-weight: bold;
+      color: var(--purple);
+      margin: 1rem auto;
+    }
+
+    .board-wrapper {
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 0.5rem;
+    }
+
+    #board {
+      display: grid;
+      gap: 2px;
+      width: max-content;
+      margin: 0 auto;
+      user-select: none;
+    }
+
+    .tile,
+    .clue,
+    .corner {
+      width: var(--tile-size);
+      height: var(--tile-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 1rem;
+    }
+
+    .tile {
+      padding: 0;
+      background: var(--hidden-tile);
+      border: 1px solid var(--tile-border);
+    }
+
+    .tile:not(.revealed):hover {
+      background: #a3ce86;
+    }
+
+    .tile.revealed {
+      background: var(--revealed-tile);
+      cursor: default;
+    }
+
+    .tile.marked {
+      background: #cde3b8;
+    }
+
+    .tile.hazard {
+      background: #f5c6c6;
+      border-color: #e39b9b;
+    }
+
+    .clue {
+      background: #eee5fa;
+      color: var(--purple);
+      border: 1px solid #d9c7ef;
+    }
+
+    .clue:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .clue.unlocked {
+      background: #e0efcc;
+      color: #427b29;
+      border-color: #b8d8a0;
+      opacity: 1;
+    }
+
+    .clue:not(:disabled):hover {
+      background: #decaf5;
+    }
+
+    @media (max-width: 600px) {
+      :root {
+        --tile-size: 28px;
+      }
+
+      body {
+        padding: 0.5rem;
+      }
+
+      .game-stats {
+        gap: 0.6rem;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>🐰 Bunsweeper 🥕</h1>
+
+  <div class="game-stats">
+    <span id="lives"></span>
+    <span id="progress"></span>
+    <span id="credits"></span>
+    <span id="hazards"></span>
+  </div>
+
+  <div class="controls">
+    <button class="control-btn" id="newGameBtn">
+      New Garden
+    </button>
+
+    <button class="control-btn" id="markBtn"
+            aria-pressed="false">
+      Marking: Off
+    </button>
+  </div>
+
+  <div id="instructions">
+    Reveal safe tiles and avoid spicy hay! ⚡
+    Right-click or enable marking mode to mark hazards.
+    Earn a Clue Credit every 50 safe tiles revealed.
+    Spend credits to unlock row or column clues.
+  </div>
+
+  <div id="status" aria-live="polite">
+    Choose a tile to begin!
+  </div>
+
+  <div class="board-wrapper">
+    <div id="board"></div>
+  </div>
+
+  <script>
+    // Game configuration
+    const ROWS = 18;
+    const COLS = 18;
+    const HAZARDS = 60;
+    const MAX_LIVES = 3;
+    const STARTING_CREDITS = 0;
+    const TILES_PER_CREDIT = 50;
+
+    const TOTAL_TILES = ROWS * COLS;
+    const SAFE_TILES = TOTAL_TILES - HAZARDS;
+
+    const NUMBER_COLORS = [
+      "",
+      "#2563eb",
+      "#228B22",
+      "#dc2626",
+      "#7e22ce",
+      "#b45309",
+      "#0891b2",
+      "#374151",
+      "#64748b"
+    ];
+
+    const board = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const markBtn = document.getElementById("markBtn");
+
+    let tiles = [];
+    let tileButtons = [];
+
+    let rowClues = [];
+    let colClues = [];
+
+    let rowButtons = [];
+    let colButtons = [];
+
+    let unlockedRows = new Set();
+    let unlockedCols = new Set();
+
+    let lives;
+    let safeRevealed;
+    let creditsSpent;
+
+    let started;
+    let gameOver;
+    let markMode;
+
+    function getIndex(row, col) {
+      return row * COLS + col;
+    }
+
+    function getNeighbors(index) {
+      const row = Math.floor(index / COLS);
+      const col = index % COLS;
+      const neighbors = [];
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+
+          const r = row + dr;
+          const c = col + dc;
+
+          if (
+            r >= 0 && r < ROWS &&
+            c >= 0 && c < COLS
+          ) {
+            neighbors.push(getIndex(r, c));
+          }
+        }
+      }
+
+      return neighbors;
+    }
+
+    function getCredits() {
+      return STARTING_CREDITS
+        + Math.floor(safeRevealed / TILES_PER_CREDIT)
+        - creditsSpent;
+    }
+
+    function generateHazards(firstIndex) {
+      // Guarantee a safe opening for prototype testing.
+      const protectedTiles = new Set([
+        firstIndex,
+        ...getNeighbors(firstIndex)
+      ]);
+
+      const available = tiles
+        .map((_, index) => index)
+        .filter(index => !protectedTiles.has(index));
+
+      if (available.length < HAZARDS) {
+        throw new Error("Too many hazards for board size.");
+      }
+
+      // Randomly distribute hazards.
+      for (let i = 0; i < HAZARDS; i++) {
+        const j = i + Math.floor(
+          Math.random() * (available.length - i)
+        );
+
+        [available[i], available[j]] =
+          [available[j], available[i]];
+
+        tiles[available[i]].hazard = true;
+      }
+
+      // Calculate neighboring hazard counts.
+      tiles.forEach((tile, index) => {
+        tile.count = getNeighbors(index).filter(
+          neighbor => tiles[neighbor].hazard
+        ).length;
+      });
+
+      // Calculate row and column clues.
+      tiles.forEach((tile, index) => {
+        if (!tile.hazard) return;
+
+        rowClues[Math.floor(index / COLS)]++;
+        colClues[index % COLS]++;
+      });
+
+      started = true;
+    }
+
+    function revealTile(index) {
+      if (gameOver) return;
+
+      const tile = tiles[index];
+
+      if (tile.revealed || tile.marked) return;
+
+      if (!started) {
+        generateHazards(index);
+      }
+
+      if (tile.hazard) {
+        tile.revealed = true;
+        lives--;
+
+        if (lives <= 0) {
+          endGame(false);
+        } else {
+          statusEl.textContent =
+            "Ouch! Spicy hay! ⚡ Keep going, Bun!";
+        }
+
+        render();
+        return;
+      }
+
+      const oldCredits = getCredits();
+
+      // Reveal safe tiles and expand around zeroes.
+      const queue = [index];
+
+      for (let i = 0; i < queue.length; i++) {
+        const currentIndex = queue[i];
+        const current = tiles[currentIndex];
+
+        if (
+          current.revealed ||
+          current.marked ||
+          current.hazard
+        ) continue;
+
+        current.revealed = true;
+        safeRevealed++;
+
+        if (current.count === 0) {
+          queue.push(...getNeighbors(currentIndex));
+        }
+      }
+
+      if (safeRevealed === SAFE_TILES) {
+        endGame(true);
+      } else if (getCredits() > oldCredits) {
+        const earned = getCredits() - oldCredits;
+
+        statusEl.textContent =
+          `+${earned} Clue Credit${earned > 1 ? "s" : ""}! 🥕`;
+      } else {
+        statusEl.textContent = "Keep exploring, Bun! 🐰";
+      }
+
+      render();
+    }
+
+    function toggleMark(index) {
+      if (gameOver || tiles[index].revealed) return;
+
+      tiles[index].marked = !tiles[index].marked;
+
+      render();
+    }
+
+    function unlockClue(type, index) {
+      if (gameOver || !started || getCredits() < 1) {
+        return;
+      }
+
+      const unlocked = type === "row"
+        ? unlockedRows
+        : unlockedCols;
+
+      if (unlocked.has(index)) return;
+
+      unlocked.add(index);
+      creditsSpent++;
+
+      statusEl.textContent = "Clue unlocked! 🔎";
+
+      render();
+    }
+
+    function endGame(won) {
+      gameOver = true;
+
+      statusEl.textContent = won
+        ? "Garden cleared! Bun earned a carrot! 🐰🥕"
+        : "Oh no! Bun ran out of lives. Try a new garden! 🐰";
+
+      // Show all hazard locations at the end.
+      tiles.forEach(tile => {
+        if (tile.hazard) tile.revealed = true;
+      });
+    }
+
+    function buildBoard() {
+      board.innerHTML = "";
+
+      board.style.gridTemplateColumns =
+        `repeat(${COLS + 1}, var(--tile-size))`;
+
+      // Empty top-left corner.
+      const corner = document.createElement("div");
+      corner.className = "corner";
+      board.appendChild(corner);
+
+      // Column clue buttons.
+      for (let col = 0; col < COLS; col++) {
+        const btn = document.createElement("button");
+
+        btn.className = "clue";
+        btn.textContent = "?";
+        btn.title = "Unlock column clue";
+        btn.setAttribute(
+          "aria-label",
+          `Unlock clue for column ${col + 1}`
+        );
+
+        btn.addEventListener("click", () => {
+          unlockClue("col", col);
+        });
+
+        colButtons.push(btn);
+        board.appendChild(btn);
+      }
+
+      for (let row = 0; row < ROWS; row++) {
+        // Row clue button.
+        const clueBtn = document.createElement("button");
+
+        clueBtn.className = "clue";
+        clueBtn.textContent = "?";
+        clueBtn.title = "Unlock row clue";
+        clueBtn.setAttribute(
+          "aria-label",
+          `Unlock clue for row ${row + 1}`
+        );
+
+        clueBtn.addEventListener("click", () => {
+          unlockClue("row", row);
+        });
+
+        rowButtons.push(clueBtn);
+        board.appendChild(clueBtn);
+
+        // Garden tiles.
+        for (let col = 0; col < COLS; col++) {
+          const index = getIndex(row, col);
+          const btn = document.createElement("button");
+
+          btn.className = "tile";
+          btn.setAttribute(
+            "aria-label",
+            `Row ${row + 1}, column ${col + 1}`
+          );
+
+          btn.addEventListener("click", () => {
+            if (markMode) {
+              toggleMark(index);
+            } else {
+              revealTile(index);
+            }
+          });
+
+          btn.addEventListener("contextmenu", event => {
+            event.preventDefault();
+            toggleMark(index);
+          });
+
+          tileButtons.push(btn);
+          board.appendChild(btn);
+        }
+      }
+    }
+
+    function render() {
+      tiles.forEach((tile, index) => {
+        const btn = tileButtons[index];
+
+        btn.className = "tile";
+        btn.textContent = "";
+        btn.style.color = "";
+
+        if (tile.revealed) {
+          btn.classList.add("revealed");
+
+          if (tile.hazard) {
+            btn.classList.add("hazard");
+            btn.textContent = "⚡";
+          } else if (tile.count > 0) {
+            btn.textContent = tile.count;
+            btn.style.color = NUMBER_COLORS[tile.count];
+          }
+        } else if (tile.marked) {
+          btn.classList.add("marked");
+          btn.textContent = "🚩";
+        }
+      });
+
+      // Update row and column clues.
+      const updateClue = (btn, unlocked, value) => {
+        btn.textContent = unlocked ? value : "?";
+
+        btn.classList.toggle("unlocked", unlocked);
+
+        btn.disabled =
+          unlocked ||
+          gameOver ||
+          !started ||
+          getCredits() < 1;
+      };
+
+      rowButtons.forEach((btn, row) => {
+        updateClue(
+          btn,
+          unlockedRows.has(row),
+          rowClues[row]
+        );
+      });
+
+      colButtons.forEach((btn, col) => {
+        updateClue(
+          btn,
+          unlockedCols.has(col),
+          colClues[col]
+        );
+      });
+
+      // Update stats.
+      document.getElementById("lives").textContent =
+        "❤️".repeat(lives)
+        + "🖤".repeat(MAX_LIVES - lives);
+
+      document.getElementById("progress").textContent =
+        `🌱 ${safeRevealed}/${SAFE_TILES}`;
+
+      document.getElementById("credits").textContent =
+        `🥕 Credits: ${getCredits()}`;
+
+      const marked = tiles.filter(
+        tile => tile.marked && !tile.revealed
+      ).length;
+
+      const discovered = tiles.filter(
+        tile => tile.hazard && tile.revealed
+      ).length;
+
+      document.getElementById("hazards").textContent =
+        `⚡ ${HAZARDS} | 🚩 ${marked + discovered}`;
+
+      markBtn.classList.toggle("active", markMode);
+      markBtn.setAttribute("aria-pressed", markMode);
+      markBtn.textContent =
+        markMode ? "Marking: On" : "Marking: Off";
+    }
+
+    function newGame() {
+      tiles = Array.from(
+        { length: TOTAL_TILES },
+        () => ({
+          hazard: false,
+          count: 0,
+          revealed: false,
+          marked: false
+        })
+      );
+
+      tileButtons = [];
+
+      rowClues = Array(ROWS).fill(0);
+      colClues = Array(COLS).fill(0);
+
+      rowButtons = [];
+      colButtons = [];
+
+      unlockedRows = new Set();
+      unlockedCols = new Set();
+
+      lives = MAX_LIVES;
+      safeRevealed = 0;
+      creditsSpent = 0;
+
+      started = false;
+      gameOver = false;
+      markMode = false;
+
+      statusEl.textContent = "Choose a tile to begin!";
+
+      buildBoard();
+      render();
+    }
+
+    document.getElementById("newGameBtn")
+      .addEventListener("click", newGame);
+
+    markBtn.addEventListener("click", () => {
+      if (gameOver) return;
+
+      markMode = !markMode;
+      render();
+    });
+
+    newGame();
+  </script>
+
+</body>
+</html>
