@@ -204,7 +204,7 @@
     Reveal safe tiles and avoid spicy hay! ⚡ <br>
     Right-click or enable marking mode to mark hazards. <br>
     Click a revealed number to clear its neighbors once enough hazards are marked. <br>
-    Earn a Clue Credit every 50 safe tiles revealed. <br>
+    Earn a Clue Credit every 60 safe tiles revealed. <br>
     Spend credits to unlock row or column clues.
   </div>
 
@@ -222,7 +222,7 @@
     const HAZARDS = 60;
     const MAX_LIVES = 3;
     const STARTING_CREDITS = 0;
-    const TILES_PER_CREDIT = 50;
+    const TILES_PER_CREDIT = 60;
     const TOTAL_TILES = ROWS * COLS;
     const SAFE_TILES = TOTAL_TILES - HAZARDS;
 
@@ -540,14 +540,14 @@
           );
 
           btn.addEventListener("click", () => {
-          if (tiles[index].revealed) {
-            chordTile(index);
-          } else if (markMode) {
-            toggleMark(index);
-          } else {
-            revealTile(index);
-          }
-        });
+            if (tiles[index].revealed) {
+              chordTile(index);
+            } else if (markMode) {
+              toggleMark(index);
+            } else {
+              revealTile(index);
+            }
+          });
 
           btn.addEventListener("contextmenu", event => {
             event.preventDefault();
