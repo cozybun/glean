@@ -131,9 +131,8 @@
       cursor: default;
     }
 
-    .tile.marked {
-      background: #cde3b8;
-    }
+    .tile.revealed:not(.hazard):not(:empty) { cursor: pointer; }
+    .tile.marked { background: #cde3b8; }
 
     .tile.hazard {
       background: #f5c6c6;
@@ -202,9 +201,10 @@
   </div>
 
   <div id="instructions">
-    Reveal safe tiles and avoid spicy hay! ⚡
-    Right-click or enable marking mode to mark hazards.
-    Earn a Clue Credit every 50 safe tiles revealed.
+    Reveal safe tiles and avoid spicy hay! ⚡ <br>
+    Right-click or enable marking mode to mark hazards. <br>
+    Click a revealed number to clear its neighbors once enough hazards are marked. <br>
+    Earn a Clue Credit every 50 safe tiles revealed. <br>
     Spend credits to unlock row or column clues.
   </div>
 
@@ -397,10 +397,56 @@
       render();
     }
 
+    function chordTile(index) {
+      if (gameOver) return;
+    
+      const tile = tiles[index];
+    
+      if (!tile.revealed || tile.hazard || tile.count === 0) {
+        return;
+      }
+    
+      const neighbors = getNeighbors(index);
+    
+      // Count marked hazards & already discovered hazards
+      const accountedFor = neighbors.filter(i =>
+        tiles[i].marked ||
+        (tiles[i].revealed && tiles[i].hazard)
+      ).length;
+    
+      if (accountedFor !== tile.count) return;
+    
+      const oldLives = lives;
+      const oldCredits = getCredits();
+    
+      // Reveal all remaining unmarked neighboring tiles
+      for (const i of neighbors) {
+        if (gameOver) break;
+    
+        if (!tiles[i].revealed && !tiles[i].marked) {
+          revealTile(i);
+        }
+      }
+    
+      if (!gameOver) {
+        const lost = oldLives - lives;
+        const earned = getCredits() - oldCredits;
+    
+        if (lost > 0) {
+          statusEl.textContent = `Ouch! Spicy hay! ⚡ Lost ${lost} ${lost === 1 ? "life" : "lives"}.`;
+        }
+    
+        if (earned > 0) {
+          statusEl.textContent = lost > 0
+            ? statusEl.textContent + ` +${earned} Clue Credit(s)! 🥕`
+            : `+${earned} Clue Credit(s)! 🥕`;
+        }
+      }
+    }
+
     function toggleMark(index) {
       if (gameOver || tiles[index].revealed) return;
       tiles[index].marked = !tiles[index].marked;
-
       render();
     }
 
@@ -458,11 +504,8 @@
           "aria-label",
           `Unlock clue for column ${col + 1}`
         );
-
-        btn.addEventListener("click", () => {
-          unlockClue("col", col);
-        });
-
+        
+        btn.addEventListener("click", () => { unlockClue("col", col); });
         colButtons.push(btn);
         board.appendChild(btn);
       }
@@ -497,12 +540,14 @@
           );
 
           btn.addEventListener("click", () => {
-            if (markMode) {
-              toggleMark(index);
-            } else {
-              revealTile(index);
-            }
-          });
+          if (tiles[index].revealed) {
+            chordTile(index);
+          } else if (markMode) {
+            toggleMark(index);
+          } else {
+            revealTile(index);
+          }
+        });
 
           btn.addEventListener("contextmenu", event => {
             event.preventDefault();
