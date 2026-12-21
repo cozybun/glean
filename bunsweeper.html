@@ -203,7 +203,7 @@
   <div id="instructions">
     Click to reveal safe tiles. Avoid spicy hay! ⚡ <br>
     Right-click to mark. Click numbers to clear neighbors when enough hazards are marked. <br>
-    Earn a Clue Credit every 60 safe tiles to unlock row or column clues.
+    Earn a Clue every 60 safe tiles cleared to unlock row or column clues.
   </div>
 
   <div id="status" aria-live="polite">
@@ -217,7 +217,7 @@
   <script>
     const ROWS = 18;  // game configuration
     const COLS = 18;
-    const HAZARDS = 60;
+    const HAZARDS = 70;
     const MAX_LIVES = 3;
     const STARTING_CREDITS = 0;
     const TILES_PER_CREDIT = 60;
@@ -387,7 +387,7 @@
         const earned = getCredits() - oldCredits;
 
         statusEl.textContent =
-          `+${earned} Clue Credit${earned > 1 ? "s" : ""}! 🥕`;
+          `+${earned} Clue ${earned > 1 ? "s" : ""}! 🥕`;
       } else {
         statusEl.textContent = "Keep exploring, smart Bun! 🐰";
       }
@@ -436,8 +436,8 @@
     
         if (earned > 0) {
           statusEl.textContent = lost > 0
-            ? statusEl.textContent + ` +${earned} Clue Credit(s)! 🥕`
-            : `+${earned} Clue Credit(s)! 🥕`;
+            ? statusEl.textContent + ` +${earned} Clue(s)! 🥕`
+            : `+${earned} Clue(s)! 🥕`;
         }
       }
     }
@@ -617,7 +617,7 @@
         + "🖤".repeat(MAX_LIVES - lives);
 
       document.getElementById("progress").textContent = `🌱 ${safeRevealed}/${SAFE_TILES}`;
-      document.getElementById("credits").textContent = `🥕 Credits: ${getCredits()}`;
+      document.getElementById("credits").textContent = `🥕 Clues: ${getCredits()}`;
 
       const marked = tiles.filter(
         tile => tile.marked && !tile.revealed
