@@ -96,8 +96,8 @@
       border-radius: 12px;
       box-shadow: 0 8px 30px rgba(0,0,0,0.15);
       line-height: 1.6;
-      color: #6b7280;
-      font-size: 0.95rem;
+      color: #374151;
+      font-size: 1.1rem;
     }
 
     #status {
@@ -1010,6 +1010,11 @@
       .addEventListener("click", () => {
         setHelpOpen(false);
       });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !instructions.hidden) {
+        setHelpOpen(false);
+      }
+    });
     dailyBtn.addEventListener("click", () => {
       if (gameMode === "daily") return;
     
