@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title> Bunsweeper ⚡ </title>
-
+  <title> 🐰 Bunsweeper ⚡ </title>
+  <link rel="stylesheet" href="style.css">
+  
   <style>
     :root {
       --bg: #faf7ff;
@@ -157,8 +158,47 @@
       opacity: 1;
     }
 
-    .clue:not(:disabled):hover {
-      background: #decaf5;
+    .clue:not(:disabled):hover { background: #decaf5; }
+    #helpBtn { background: var(--brand-green); }    
+    #helpBtn:hover { background: var(--dark-green); }
+
+    .mode-btn {
+      background: #eee5fa;
+      color: var(--brand-purple);
+    }
+    
+    .mode-btn.active,
+    .mode-btn:hover {
+      background: var(--brand-purple);
+      color: white;
+    }
+    
+    #dailyPanel {
+      color: var(--purple);
+      margin: 1rem auto;
+    }
+    
+    #forecastSelect {
+      padding: 0.5rem;
+      border: 1px solid var(--brand-purple);
+      border-radius: 8px;
+      background: white;
+      font-size: 1rem;
+      color: #374151;
+    }
+    
+    #forecastResult {
+      font-weight: bold;
+    }
+    
+    .tile.start-tile {
+      background: #fde68a;
+      border: 2px solid #d97706;
+      cursor: pointer;
+    }
+    
+    [hidden] {
+      display: none !important;
     }
 
     @media (max-width: 600px) {
@@ -180,13 +220,41 @@
 
 <body>
 
-  <h1>🐰 Bunsweeper 🥕</h1>
+  <h1> 🐰 Bunsweeper ⚡ </h1>
+  <div class="controls">
+    <button class="control-btn mode-btn" id="dailyBtn">
+      Daily 📅
+    </button>
+  
+    <button class="control-btn mode-btn" id="endlessBtn">
+      Endless 🐾
+    </button>
+  </div>
+  
+  <div id="dailyPanel">
+    <p id="dailyDate"></p>
+  
+    <label for="forecastSelect">
+      🔮 Forecast your remaining lives:
+    </label>
+  
+    <select id="forecastSelect">
+      <option value=""> No forecast </option>
+      <option value="3"> ❤️❤️❤️ Perfect clear </option>
+      <option value="2"> ❤️❤️🖤 2 lives left </option>
+      <option value="1"> ❤️🖤🖤 1 life left </option>
+      <option value="0"> 🖤🖤🖤 Failure </option>
+    </select>
+  
+    <p id="forecastResult" hidden></p>
+  </div>
 
   <div class="game-stats">
     <span id="lives"></span>
     <span id="progress"></span>
     <span id="credits"></span>
     <span id="hazards"></span>
+    <span id="timer" hidden> ⏳ 00:00 </span>
   </div>
 
   <div class="controls">
@@ -198,12 +266,18 @@
             aria-pressed="false">
       Marking: Off
     </button>
+    <button class="control-btn" id="helpBtn"
+        aria-expanded="false" aria-controls="instructions">
+      How to Play
+    </button>
   </div>
 
-  <div id="instructions">
-    Click to reveal safe tiles. Avoid spicy hay! ⚡ <br>
-    Right-click to mark. Click numbers to clear neighbors when enough hazards are marked. <br>
-    Earn a Clue every 60 safe tiles cleared to unlock row or column clues.
+  <div id="instructions" hidden>
+    Click to reveal safe tiles in the garden. Avoid spicy hay! ⚡ <br>
+    You have 3 lives. Reveal all safe tiles to win. <br>
+    Right-click or use Marking Mode to mark hazards. <br>
+    Click numbered tiles to clear neighbors when enough hazards are marked. <br>
+    Earn a Clue every 60 safe tiles. Use it to reveal a column or row's total # of hazards.
   </div>
 
   <div id="status" aria-live="polite">
@@ -259,10 +333,63 @@
     let started;
     let gameOver;
     let markMode;
-
-    function getIndex(row, col) {
-      return row * COLS + col;
+    let gameMode = "daily";
+    let date = "";
+    let dailyStartTile = null;
+    
+    let forecast = null;
+    let dailyStartAt = null;
+    let dailyEndAt = null;
+    
+    const dailyBtn = document.getElementById("dailyBtn");
+    const endlessBtn = document.getElementById("endlessBtn");
+    const dailyPanel = document.getElementById("dailyPanel");
+    const forecastSelect = document.getElementById("forecastSelect");
+    const forecastResult = document.getElementById("forecastResult");
+    const timerEl = document.getElementById("timer");
+    
+    function getPacificDate() {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/Los_Angeles",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+    
+      const get = type =>
+        parts.find(part => part.type === type).value;
+    
+      return `${get("year")}-${get("month")}-${get("day")}`;
     }
+    
+    // Deterministic random number generator
+    function seededRandom(seedText) {
+      let seed = 2166136261;
+    
+      for (let i = 0; i < seedText.length; i++) {
+        seed ^= seedText.charCodeAt(i);
+        seed = Math.imul(seed, 16777619);
+      }
+    
+      return function () {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = seed;
+    
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    
+    function getDailyStartTile(day) {
+      const random = seededRandom("bunsweeper-start-v1-" + day);    
+      return Math.floor(random() * TOTAL_TILES);
+    }
+    
+    function getDailyStorageKey() { return `glean-bunsweeper-daily-v1-${date}`; }
+
+    function getIndex(row, col) { return row * COLS + col; }
 
     function getNeighbors(index) {
       const row = Math.floor(index / COLS);
@@ -305,14 +432,16 @@
         .map((_, index) => index)
         .filter(index => !protectedTiles.has(index));
 
-      if (available.length < HAZARDS) {
-        throw new Error("Too many hazards for board size.");
-      }
+      if (available.length < HAZARDS) { throw new Error("Too many hazards for board size."); }
+
+      const random = gameMode === "daily"
+        ? seededRandom("bunsweeper-board-v1-" + date)
+        : Math.random;
 
       // Randomly distribute hazards
       for (let i = 0; i < HAZARDS; i++) {
         const j = i + Math.floor(
-          Math.random() * (available.length - i)
+          random() * (available.length - i)
         );
 
         [available[i], available[j]] =
@@ -343,7 +472,23 @@
       if (gameOver) return;
       const tile = tiles[index];
       if (tile.revealed || tile.marked) return;
-      if (!started) { generateHazards(index); }
+      if (!started) {
+      if (gameMode === "daily") {
+        if (index !== dailyStartTile) {
+          statusEl.textContent =
+            "Click the highlighted bunny tile to begin! 🐰";
+          return;
+        }
+    
+        forecast = forecastSelect.value === ""
+          ? null
+          : Number(forecastSelect.value);
+    
+        dailyStartAt = Date.now();
+        forecastSelect.disabled = true;
+      }    
+      generateHazards(index);
+    }
 
       if (tile.hazard) {
         tile.revealed = true;
@@ -444,6 +589,7 @@
 
     function toggleMark(index) {
       if (gameOver || tiles[index].revealed) return;
+      if (gameMode === "daily" && !started) return;
       tiles[index].marked = !tiles[index].marked;
       render();
     }
@@ -469,6 +615,7 @@
 
     function endGame(won) {
       gameOver = true;
+      if (gameMode === "daily") { dailyEndAt = Date.now(); }
 
       statusEl.textContent = won
         ? "Garden cleared! Bun earned a carrot! 🐰🥕"
@@ -565,6 +712,13 @@
         btn.className = "tile";
         btn.textContent = "";
         btn.style.color = "";
+        const isDailyOpening = gameMode === "daily" && !started;
+        btn.disabled = isDailyOpening && index !== dailyStartTile;
+        
+        if (isDailyOpening && index === dailyStartTile) {
+          btn.classList.add("start-tile");
+          btn.textContent = "🐰";
+        }
 
         if (tile.revealed) {
           btn.classList.add("revealed");
@@ -632,8 +786,134 @@
 
       markBtn.classList.toggle("active", markMode);
       markBtn.setAttribute("aria-pressed", markMode);
-      markBtn.textContent =
-        markMode ? "Marking: On" : "Marking: Off";
+      markBtn.textContent = markMode ? "Marking: On" : "Marking: Off";
+      updateDailyUI();
+      saveDailyProgress();
+    }
+
+    function saveDailyProgress() {
+      if (gameMode !== "daily" || !started) return;
+    
+      const state = {
+        forecast,
+        dailyStartAt,
+        dailyEndAt,
+        lives,
+        gameOver,
+        creditsSpent,
+        unlockedRows: [...unlockedRows],
+        unlockedCols: [...unlockedCols],
+        tiles: tiles.map(tile => ({
+          revealed: tile.revealed,
+          marked: tile.marked
+        }))
+      };
+    
+      try {
+        localStorage.setItem(
+          getDailyStorageKey(),
+          JSON.stringify(state)
+        );
+      } catch (error) {
+        console.warn("Daily Garden save failed:", error);
+      }
+    }
+    
+    function restoreDailyProgress() {
+      if (gameMode !== "daily") return false;    
+      let saved;
+    
+      try {
+        saved = JSON.parse(
+          localStorage.getItem(getDailyStorageKey())
+        );
+      } catch {
+        return false;
+      }
+    
+      if (!saved || !Array.isArray(saved.tiles)) return false;
+      if (saved.tiles.length !== TOTAL_TILES) return false;
+    
+      // Regenerate the exact same daily hazard layout
+      generateHazards(dailyStartTile);    
+      tiles.forEach((tile, index) => {
+        tile.revealed = Boolean(saved.tiles[index].revealed);
+        tile.marked = Boolean(saved.tiles[index].marked);
+      });
+    
+      lives = saved.lives;
+      gameOver = saved.gameOver;
+      creditsSpent = saved.creditsSpent;
+    
+      unlockedRows = new Set(saved.unlockedRows);
+      unlockedCols = new Set(saved.unlockedCols);
+    
+      forecast = saved.forecast;
+      dailyStartAt = saved.dailyStartAt;
+      dailyEndAt = saved.dailyEndAt;
+    
+      safeRevealed = tiles.filter(
+        tile => tile.revealed && !tile.hazard
+      ).length;
+    
+      forecastSelect.value =
+        forecast === null ? "" : String(forecast);
+    
+      if (gameOver) {
+        statusEl.textContent = lives > 0
+          ? "Daily Garden cleared! 🐰🥕"
+          : "Daily Garden failed. Try again tomorrow!";
+      } else {
+        statusEl.textContent = "Welcome back! 🐰";
+      }
+    
+      return true;
+    }
+    
+    function updateTimer() {
+      let seconds = 0;
+    
+      if (dailyStartAt !== null) {
+        seconds = Math.max(0, Math.floor(
+          ((dailyEndAt ?? Date.now()) - dailyStartAt) / 1000
+        ));
+      }
+    
+      const minutes = Math.floor(seconds / 60);
+      const remainder = seconds % 60;
+    
+      timerEl.textContent =
+        `⌛ ${String(minutes).padStart(2, "0")}:` +
+        String(remainder).padStart(2, "0");
+    }
+    
+    function updateDailyUI() {
+      const isDaily = gameMode === "daily";
+    
+      dailyBtn.classList.toggle("active", isDaily);
+      endlessBtn.classList.toggle("active", !isDaily);
+    
+      dailyPanel.hidden = !isDaily;
+      timerEl.hidden = !isDaily;    
+      document.getElementById("newGameBtn").hidden = isDaily;
+      
+      forecastSelect.disabled = started;
+      markBtn.disabled = isDaily && !started;
+    
+      if (isDaily) {
+        document.getElementById("dailyDate").textContent =
+          `Daily Garden • ${date}`;
+      }
+    
+      forecastResult.hidden =
+        !isDaily || !gameOver || forecast === null;
+    
+      if (isDaily && gameOver && forecast !== null) {
+        forecastResult.textContent = forecast === lives
+          ? "Forecast correct! 🔮"
+          : `Forecast incorrect. Predicted ${forecast}, finished with ${lives}.`;
+      }    
+      updateTimer();
     }
 
     function newGame() {
@@ -664,8 +944,23 @@
       gameOver = false;
       markMode = false;
 
-      statusEl.textContent = "Choose a tile to begin!";
-      buildBoard();
+      forecast = null;
+      dailyStartAt = null;
+      dailyEndAt = null;
+      
+      forecastSelect.value = "";      
+      date = getPacificDate();
+      
+      dailyStartTile = gameMode === "daily"
+        ? getDailyStartTile(date)
+        : null;
+
+      statusEl.textContent = gameMode === "daily"
+        ? "Make your forecast, then click the bunny tile! 🐰"
+        : "Choose a tile to begin!";
+      
+      buildBoard();      
+      if (gameMode === "daily") { restoreDailyProgress(); }
       render();
     }
 
@@ -677,6 +972,45 @@
       render();
     });
 
+    const helpBtn = document.getElementById("helpBtn");
+    const instructions = document.getElementById("instructions");
+    
+    helpBtn.addEventListener("click", () => {
+      instructions.hidden = !instructions.hidden;
+    
+      helpBtn.textContent = instructions.hidden
+        ? "How to Play"
+        : "Hide Instructions";
+    
+      helpBtn.setAttribute(
+        "aria-expanded",
+        String(!instructions.hidden)
+      );
+    });
+    dailyBtn.addEventListener("click", () => {
+      if (gameMode === "daily") return;
+    
+      gameMode = "daily";
+      newGame();
+    });
+    
+    endlessBtn.addEventListener("click", () => {
+      if (gameMode === "endless") return;
+    
+      gameMode = "endless";
+      newGame();
+    });
+    
+    setInterval(() => {
+      if (gameMode !== "daily") return;
+    
+      if (date !== getPacificDate()) {
+        newGame();
+        return;
+      }
+    
+      updateTimer();
+    }, 1000);
     newGame();
   </script>
 
