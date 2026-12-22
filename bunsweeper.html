@@ -80,8 +80,21 @@
     }
 
     #instructions {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      width: calc(100% - 2rem);
       max-width: 600px;
-      margin: 0.8rem auto;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      margin: 0;
+      padding: 1.5rem;
+      background: white;
+      border: 2px solid var(--dark-purple);
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
       line-height: 1.6;
       color: #6b7280;
       font-size: 0.95rem;
@@ -285,6 +298,10 @@
     Right-click or use Marking Mode to mark hazards. <br>
     Click numbered tiles to clear neighbors when enough hazards are marked. <br>
     Earn a Clue every 60 safe tiles. Use it to reveal a column or row's total # of hazards.
+    <br><br>
+    <button class="control-btn" id="closeHelpBtn">
+      Close
+    </button>
   </div>
 
   <div id="status" aria-live="polite">
@@ -980,18 +997,19 @@
     const helpBtn = document.getElementById("helpBtn");
     const instructions = document.getElementById("instructions");
     
+    function setHelpOpen(open) {
+      instructions.hidden = !open;
+      helpBtn.setAttribute("aria-expanded", String(open));
+    }
+    
     helpBtn.addEventListener("click", () => {
-      instructions.hidden = !instructions.hidden;
-    
-      helpBtn.textContent = instructions.hidden
-        ? "How to Play"
-        : "Hide Instructions";
-    
-      helpBtn.setAttribute(
-        "aria-expanded",
-        String(!instructions.hidden)
-      );
+      setHelpOpen(instructions.hidden);
     });
+    
+    document.getElementById("closeHelpBtn")
+      .addEventListener("click", () => {
+        setHelpOpen(false);
+      });
     dailyBtn.addEventListener("click", () => {
       if (gameMode === "daily") return;
     
