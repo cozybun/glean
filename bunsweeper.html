@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title> 🐰 Bunsweeper ⚡ </title>
-  <link rel="stylesheet" href="style.css">
   
   <style>
     :root {
@@ -15,6 +14,11 @@
       --revealed-tile: #edf4e6;
       --tile-border: #a4bf92;
       --tile-size: 32px;
+      --brand-green: #3E9B0A;
+      --dark-green: #228B22;
+      --brand-purple: #DA70D6;
+      --dark-purple: #9370DB;
+      --brand-red: #D70040;
     }
 
     * {
@@ -197,39 +201,11 @@
     
     [hidden] { display: none !important; }
 
-    /* Override shared layout */
-    body {
-      width: 100%;
-      max-width: none;
-      margin: 0;
-      display: block;
-    }
-    
-    /* Preserve disabled garden tiles */
-    #board .tile:disabled {
+    .tile:disabled {
       background: var(--hidden-tile);
       border: 1px solid var(--tile-border);
       opacity: 1;
       cursor: default;
-    }
-    
-    /* Preserve disabled clue buttons */
-    #board .clue:disabled:not(.unlocked) {
-      background: #eee5fa;
-      color: var(--dark-purple);
-      opacity: 0.5;
-    }
-    
-    /* Preserve mode button colors */
-    body .mode-btn {
-      background: #eee5fa;
-      color: var(--dark-purple);
-    }
-    
-    body .mode-btn.active,
-    body .mode-btn:hover {
-      background: var(--dark-purple);
-      color: white;
     }
 
     @media (max-width: 600px) {
@@ -347,10 +323,8 @@
 
     let tiles = [];
     let tileButtons = [];
-
     let rowClues = [];
     let colClues = [];
-
     let rowButtons = [];
     let colButtons = [];
 
