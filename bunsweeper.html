@@ -187,9 +187,7 @@
       color: #374151;
     }
     
-    #forecastResult {
-      font-weight: bold;
-    }
+    #forecastResult { font-weight: bold; }
     
     .tile.start-tile {
       background: #fde68a;
@@ -197,8 +195,41 @@
       cursor: pointer;
     }
     
-    [hidden] {
-      display: none !important;
+    [hidden] { display: none !important; }
+
+    /* Override shared layout */
+    body {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      display: block;
+    }
+    
+    /* Preserve disabled garden tiles */
+    #board .tile:disabled {
+      background: var(--hidden-tile);
+      border: 1px solid var(--tile-border);
+      opacity: 1;
+      cursor: default;
+    }
+    
+    /* Preserve disabled clue buttons */
+    #board .clue:disabled:not(.unlocked) {
+      background: #eee5fa;
+      color: var(--dark-purple);
+      opacity: 0.5;
+    }
+    
+    /* Preserve mode button colors */
+    body .mode-btn {
+      background: #eee5fa;
+      color: var(--dark-purple);
+    }
+    
+    body .mode-btn.active,
+    body .mode-btn:hover {
+      background: var(--dark-purple);
+      color: white;
     }
 
     @media (max-width: 600px) {
