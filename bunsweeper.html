@@ -223,6 +223,9 @@
       cursor: default;
     }
 
+    #instructions p { margin: 0.65rem 0; }
+    #closeHelpBtn { margin-top: 1rem; }
+
     @media (max-width: 600px) {
       :root {
         --tile-size: 28px;
@@ -295,12 +298,13 @@
   </div>
 
   <div id="instructions" hidden>
-    Click to reveal safe tiles in the garden. Avoid spicy hay! ⚡ <br>
-    You have 3 lives. Reveal all safe tiles to win. <br>
-    Right-click or use Marking Mode to mark hazards. <br>
-    Click numbered tiles to clear neighbors when enough hazards are marked. <br>
-    Earn a Clue every 60 safe tiles. Use it to reveal a column or row's total # of hazards.
-    <br><br>
+    <p> Click to reveal safe tiles in the garden. Avoid spicy hay! ⚡ </p>
+    <p> You have 3 lives. Reveal all safe tiles to win. </p>
+    <p> Right-click or use Marking Mode to mark hazards. </p>
+    <p> Click numbered tiles to clear neighbors when enough hazards are marked. </p>
+    <p> Earn a Clue every 60 safe tiles revealed. </p>
+    <p> Spend a Clue to reveal a column or row's hazard count. </p>
+  
     <button class="control-btn" id="closeHelpBtn">
       Close
     </button>
