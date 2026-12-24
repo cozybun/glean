@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title> Set 🃏 | Glean 🔮 </title>
+  <title> Set 🎴 | Glean 🔮 </title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="style.css">
   
@@ -325,6 +325,45 @@
     
     #musicToggle:active, #setSoundToggle:active { transform: scale(0.96); }
     #pet-reward-btn[hidden] { display: none !important; }
+    #daily-forecast-panel {
+      text-align: center;
+      margin: 1.5rem auto;
+      color: var(--dark-purple);
+      font-weight: 600;
+    }
+    
+    #daily-forecast-panel[hidden] {
+      display: none !important;
+    }
+    
+    #daily-forecast-select {
+      padding: 0.6rem;
+      border: 1px solid var(--brand-purple);
+      border-radius: 8px;
+      font-size: 1rem;
+      background: white;
+    }
+    
+    #daily-start-btn {
+      display: block;
+      margin: 1rem auto;
+      padding: 0.75rem 1.4rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--brand-green);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    
+    #daily-start-btn:hover {
+      background: var(--dark-green);
+    }
+    
+    #daily-start-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
   </style>
 </head>
 
@@ -351,12 +390,29 @@
   </div>
   <main>
     <a href="home.html" class="set-home-btn"> Go to Home </a>
-    <h1> Set 🃏 </h1>
+    <h1> Set 🎴 </h1>
     <div id="set-modes">
       <a href="set.html?mode=daily" id="daily-mode"> Daily Set 📅 </a>
       <a href="set.html?mode=pet" id="pet-mode"> Pet Set 🐾 </a>
     </div>
     <p id="daily-date" hidden></p>
+    <div id="daily-forecast-panel" hidden>
+      <label for="daily-forecast-select">
+        🔮 Forecast your mistakes:
+      </label>
+    
+      <select id="daily-forecast-select">
+        <option value=""> No forecast </option>
+        <option value="0"> 0 </option>
+        <option value="2"> 1–2 </option>
+        <option value="4"> 3–4 </option>
+        <option value="6"> 5–6 </option>
+      </select>
+    
+      <button id="daily-start-btn" type="button">
+        Start Daily Set
+      </button>
+    </div>
     <button id="set-rules-btn" type="button">
       How to Play
     </button>
@@ -392,7 +448,7 @@
     <p id="set-count"> Sets found: 0 </p>
     <p id="set-message" aria-live="polite"> Select 3 cards to find a Set! 🃏 </p>
     
-    <div id="set-board">
+    <div id="set-board" style="display:none;">
       <button class="set-card" data-animal="bun" data-color="green" data-number="1" data-shading="solid"> 🐰</button>
       <button class="set-card" data-animal="snake" data-color="red" data-number="2" data-shading="striped"> 🐍 </button>
       <button class="set-card" data-animal="wolf" data-color="blue" data-number="3" data-shading="outline"> 🐺 </button>
@@ -549,6 +605,9 @@
   let setStartTime = null;
   let setsFound = 0;
   let setMistakes = 0;
+  let dailySetUserId = null;
+  let dailySetForecast = null;
+  let dailySetForecastLocked = false;
   const SUPABASE_URL = "https://ckyqknlxmjqlkqnxhgef.supabase.co";
   const SUPABASE_PUB_KEY = "sb_publishable_lQ27fzzwJf27dUWPEW8UQA_NTY7naO6";
   let client = null;
@@ -579,8 +638,19 @@
     document.getElementById("set-count").textContent = `Sets found: ${result.sets}`;
 
     const message = document.getElementById("set-message");
-    message.textContent = result.rewardGranted
-      ? "Daily Set completed! 🎉 (+1 🪙)"
+    document.getElementById("daily-forecast-panel").hidden = true;
+    
+    const correctForecast = isSetForecastCorrect(
+      result.forecast,
+      result.mistakes
+    );
+    
+    const rewardCoins = result.rewardGranted
+      ? 1 + Number(correctForecast)
+      : 0;
+    
+    message.textContent = rewardCoins > 0
+      ? `Daily Set completed! 🎉 (+${rewardCoins} 🪙)`
       : "Daily Set completed! 🎉";
     message.style.color = "var(--brand-green)";
 
@@ -603,6 +673,21 @@
     
     timeColumn.append(timeResult);
     mistakesColumn.append(mistakesResult);
+    let forecastText = "";
+    
+    if (result.forecast != null) {
+      forecastText = `Forecast: ${formatSetForecast(result.forecast)} ${
+        correctForecast ? "✅" : "❌"
+      }`;
+    
+      const forecastResult = document.createElement("p");
+      forecastResult.textContent = forecastText;
+      forecastResult.style.color = correctForecast
+        ? "var(--brand-green)"
+        : "var(--brand-red)";
+    
+      mistakesColumn.append(forecastResult);
+    }
     
     results.append(timeColumn, mistakesColumn);
     message.after(results);
@@ -626,6 +711,7 @@
       `Sets found: ${result.sets} ✅`,
       `Completion time: ${formattedTime} ⏳`,
       `Mistakes: ${result.mistakes} ❌`,
+      ...(forecastText ? [forecastText] : []),
       "gleangame.com"
     ].join("\n");
 
@@ -708,45 +794,127 @@
     (results || message).after(retryButton);
   }
 
+  function formatSetForecast(forecast) {
+    return ({
+      0: "0",
+      2: "1–2",
+      4: "3–4",
+      6: "5–6"
+    })[forecast] ?? "No forecast";
+  }
+  
+  function isSetForecastCorrect(forecast, mistakes) {
+    if (forecast == null) return false;
+    if (forecast === 0) return mistakes === 0;
+  
+    return [2, 4, 6].includes(forecast)
+      && mistakes >= forecast - 1
+      && mistakes <= forecast;
+  }
+  
+  function normalizeDailySetResult(row) {
+    return {
+      date: row.date,
+      sets: row.sets_found,
+      seconds: row.seconds,
+      mistakes: row.mistakes,
+      forecast: row.forecast,
+      rewardGranted: row.reward_granted === true
+    };
+  }
+  
+  async function startDailySet(forecast) {
+    const { data: { session }, error: authError } =
+      await client.auth.getSession();
+  
+    if (authError) throw authError;
+  
+    if ((session?.user?.id ?? null) !== dailySetUserId) {
+      throw new Error("Account changed. Please refresh.");
+    }
+  
+    if (!dailySetUserId) {
+      const key = `glean_daily_set_forecast_${dailyDate}`;
+  
+      if (localStorage.getItem(key) === null) {
+        localStorage.setItem(key, JSON.stringify({ forecast }));
+      }
+  
+      dailySetForecast = JSON.parse(
+        localStorage.getItem(key)
+      ).forecast;
+  
+      dailySetForecastLocked = true;
+      return null;
+    }
+  
+    const { data, error } = await client.rpc(
+      "start_daily_set",
+      {
+        p_date: dailyDate,
+        p_forecast: forecast
+      }
+    );
+  
+    if (error) throw error;
+  
+    const row = Array.isArray(data) ? data[0] : data;
+  
+    if (!row) throw new Error("Unable to start Daily Set");
+  
+    dailySetForecast = row.forecast;
+    dailySetForecastLocked = true;
+  
+    return row.completed_at
+      ? normalizeDailySetResult(row)
+      : null;
+  }
+
   async function loadDailySet() {
     if (!client) throw new Error("Supabase unavailable");
-
-    try {
-      const { data: { session }, error: authError } =
-        await client.auth.getSession();
-
-      if (authError) throw authError;
-
-      if (!session) {
-        const key = `glean_daily_set_${dailyDate}`;
-        const saved = localStorage.getItem(key);
-
-        return saved ? JSON.parse(saved) : null;
+  
+    const { data: { session }, error: authError } =
+      await client.auth.getSession();
+  
+    if (authError) throw authError;
+  
+    dailySetUserId = session?.user?.id ?? null;
+    dailySetForecast = null;
+    dailySetForecastLocked = false;
+  
+    if (!session) {
+      const saved = localStorage.getItem(
+        `glean_daily_set_${dailyDate}`
+      );
+  
+      const locked = localStorage.getItem(
+        `glean_daily_set_forecast_${dailyDate}`
+      );
+  
+      if (locked !== null) {
+        dailySetForecast = JSON.parse(locked).forecast;
+        dailySetForecastLocked = true;
       }
-
-      const { data, error } = await client
-        .from("daily_set")
-        .select("date, sets_found, seconds, mistakes, reward_granted")
-        .eq("user_id", session.user.id)
-        .eq("date", dailyDate)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) return null;
-
-      return {
-        date: data.date,
-        sets: data.sets_found,
-        seconds: data.seconds,
-        mistakes: data.mistakes,
-        rewardGranted: data.reward_granted === true
-      };
-
-    } catch (error) {
-      console.warn("Daily Set load failed:", error);
-      throw error;
+  
+      return saved ? JSON.parse(saved) : null;
     }
+  
+    const { data, error } = await client
+      .from("daily_set")
+      .select("*")
+      .eq("user_id", dailySetUserId)
+      .eq("date", dailyDate)
+      .maybeSingle();
+  
+    if (error) throw error;
+    if (!data) return null;
+  
+    dailySetForecast = data.forecast;
+    dailySetForecastLocked = true;
+  
+    return data.completed_at
+      ? normalizeDailySetResult(data)
+      : null;
   }
 
   function saveGuestDailySet(result) {
@@ -771,44 +939,35 @@
 
   async function saveDailySet(result) {
     if (!client) return null;
-
+  
     try {
       const { data: { session }, error: authError } =
         await client.auth.getSession();
-
+  
       if (authError) throw authError;
+  
+      if ((session?.user?.id ?? null) !== dailySetUserId) {
+        throw new Error("Account changed. Please refresh.");
+      }
+  
       if (!session) return saveGuestDailySet(result);
-
-      const { error } = await client
-        .from("daily_set")
-        .upsert({
-          user_id: session.user.id,
-          date: result.date,
-          sets_found: result.sets,
-          seconds: result.seconds,
-          mistakes: result.mistakes
-        }, {
-          onConflict: "user_id,date",
-          ignoreDuplicates: true
-        });
+  
+      const { data, error } = await client.rpc(
+        "finish_daily_set",
+        {
+          p_date: result.date,
+          p_sets: result.sets,
+          p_seconds: result.seconds,
+          p_mistakes: result.mistakes
+        }
+      );
+  
       if (error) throw error;
-
-      const { data, error: readError } = await client
-        .from("daily_set")
-        .select("*")
-        .eq("user_id", session.user.id)
-        .eq("date", result.date)
-        .single();
-      if (readError) throw readError;
-      
-      return {
-        date: data.date,
-        sets: data.sets_found,
-        seconds: data.seconds,
-        mistakes: data.mistakes,
-        rewardGranted: data.reward_granted === true
-      };
-
+  
+      const row = Array.isArray(data) ? data[0] : data;
+  
+      return row ? normalizeDailySetResult(row) : null;
+  
     } catch (error) {
       console.warn("Daily Set save failed:", error);
       return null;
@@ -1004,25 +1163,64 @@
 
   if (isDaily) {
     cards.forEach(card => card.disabled = true);
-
+  
     const message = document.getElementById("set-message");
+    const panel = document.getElementById("daily-forecast-panel");
+    const select = document.getElementById("daily-forecast-select");
+    const startBtn = document.getElementById("daily-start-btn");  
     message.textContent = "Checking Daily Set... ⏳";
-
+  
     loadDailySet()
       .then(result => {
         if (result) {
-          console.log("Daily Set already completed:", result);
           showDailyResult(result);
-        } else {
-          cards.forEach(card => card.disabled = false);
-          message.textContent = "Select 3 cards to find a Set! 🃏";
-          console.log("Daily Set not yet completed");
+          return;
         }
+  
+        select.value = dailySetForecast ?? "";
+        select.disabled = dailySetForecastLocked;
+        panel.hidden = false;
+  
+        message.textContent = dailySetForecastLocked
+          ? "Forecast locked! 🔒"
+          : "Make your forecast before beginning! 🔮";
+  
+        startBtn.addEventListener("click", async () => {
+          startBtn.disabled = true;
+          select.disabled = true;
+  
+          try {
+            const forecast = select.value === ""
+              ? null
+              : Number(select.value);
+  
+            const completed = await startDailySet(forecast);
+  
+            if (completed) {
+              showDailyResult(completed);
+              return;
+            }
+  
+            panel.hidden = true;  
+            document.getElementById("set-board").style.display = "";
+            cards.forEach(card => card.disabled = false);
+            message.textContent = "Select 3 cards to find a Set! 🃏";
+  
+          } catch (error) {
+            console.error("Daily Set start failed:", error);
+            message.textContent = "Unable to start. Please try again.";
+            startBtn.disabled = false;
+            select.disabled = dailySetForecastLocked;
+          }
+        });
       })
       .catch(error => {
-        console.error("Unable to check Daily Set completion:", error);
+        console.error("Unable to check Daily Set:", error);
         message.textContent = "Unable to load Daily Set. Please refresh.";
       });
+  
+  } else {
+    document.getElementById("set-board").style.display = "";
   }
 
   function createSeededRandom(seed) {
@@ -1326,7 +1524,8 @@
               date: dailyDate,
               sets: setsFound,
               seconds: elapsedSeconds,
-              mistakes: setMistakes
+              mistakes: setMistakes,
+              forecast: dailySetForecast
             };
             console.log("Daily Set result:", dailyResult);
             submitDailyResult(dailyResult);
