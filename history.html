@@ -329,6 +329,7 @@
 
     .history-table.hourly-mode { min-width: 860px; }
     .history-table.wagers-mode { min-width: 600px; }
+    .history-table.minigames-mode { min-width: 760px; }
 
     thead th {
       background: #f8fafc;
@@ -596,7 +597,7 @@
       </div>
     </header>
 
-    <p class="subtitle"> Filter, search, sort, and paginate my forecasts and wagers </p>
+    <p class="subtitle"> Filter, search, sort, and paginate my forecasts, wagers, and minigames </p>
 
     <section class="card">
       <div class="category-control">
@@ -607,6 +608,7 @@
           <button id="financeModeBtn" class="button secondary" type="button"> Finance </button>
           <button id="questionsModeBtn" class="button secondary" type="button"> Questions </button>
           <button id="wagersModeBtn" class="button secondary" type="button"> Wagers </button>
+          <button id="minigamesModeBtn" class="button secondary" type="button"> Minigames </button>
         </div>
       </div>
     
@@ -725,6 +727,7 @@
     const financeModeBtn = document.getElementById("financeModeBtn");
     const questionsModeBtn = document.getElementById("questionsModeBtn");
     const wagersModeBtn = document.getElementById("wagersModeBtn");
+    const minigamesModeBtn = document.getElementById("minigamesModeBtn");
     const dailyModeBtn = document.getElementById("dailyModeBtn");
     const hourlyModeBtn = document.getElementById("hourlyModeBtn");
     const tempsTypeControl = document.getElementById("tempsTypeControl");
@@ -736,7 +739,6 @@
     const wagerTotalValue = document.getElementById("wagerTotalValue");
     const tbody = document.getElementById("historyBody");
     const table = document.getElementById("historyTable");
-    const tableHeaders = document.querySelectorAll("th[data-sort]");
     const dateHeader = document.querySelector('th[data-sort="date"]');
     const modeDailyCols = document.querySelectorAll(".mode-daily-col");
 
@@ -775,7 +777,12 @@
         dateLabel: "Date",
         hasHour: false,
         select: "*"
-      }
+      },
+      minigames: {
+        label: "Minigames",
+        dateLabel: "Date",
+        hasHour: false
+      },
     };
 
     const defaultSortDirection = {
@@ -1211,12 +1218,25 @@
     function visibleColumnCount() {
       if (state.mode === "finance") return 8;
       if (state.mode === "questions") return 6;
-      if (state.mode === "wagers") return 5;    
+      if (state.mode === "wagers") return 5;
+      if (state.mode === "minigames") return 6;
       return state.mode === "daily" ? 8 : 6;
     }
 
     function renderTableHeader() {
       const headerRow = table.querySelector("thead tr");
+
+      if (state.mode === "minigames") {
+        headerRow.innerHTML = `
+          <th data-sort="date"> Date <span class="sort-arrow"></span></th>
+          <th> Game </th>
+          <th> Forecast </th>
+          <th> Actual </th>
+          <th> Time </th>
+          <th> Coins 🪙 </th>
+        `;
+        return;
+      }
     
       if (state.mode === "finance") {
         headerRow.innerHTML = `
@@ -1273,8 +1293,9 @@
       const isFinance = state.mode === "finance";
       const isQuestions = state.mode === "questions";
       const isWagers = state.mode === "wagers";
+      const isMinigames = state.mode === "minigames";
     
-      tempsTypeControl.style.display = isFinance || isQuestions || isWagers ? "none" : "";
+      tempsTypeControl.style.display = isFinance || isQuestions || isWagers || isMinigames ? "none" : "";
       wagerTotal.style.display = isWagers ? "block" : "none";
       renderTableHeader();
     
@@ -1282,8 +1303,9 @@
         table.classList.toggle("hourly-mode", isHourly);
         table.classList.toggle("daily-mode", isDaily);
         table.classList.toggle("wagers-mode", isWagers);
+        table.classList.toggle("minigames-mode", isMinigames);
       }
-      document.querySelector(".controls").classList.toggle("compact-controls", isFinance || isQuestions || isWagers);
+      document.querySelector(".controls").classList.toggle("compact-controls", isFinance || isQuestions || isWagers || isMinigames);
     }
 
     function applyFilters(resetPage = true) {
@@ -1346,7 +1368,7 @@
     }
 
     function updateSortIndicators() {
-      tableHeaders.forEach((th) => {
+      table.querySelectorAll("th[data-sort]").forEach((th) => {
         th.classList.remove("active-sort");
         const arrow = th.querySelector(".sort-arrow");
         if (arrow) arrow.textContent = "";
@@ -1647,7 +1669,35 @@
         tbody.appendChild(tr);
       });
     }
+
+    function renderMinigameRows(pageRows) {
+      pageRows.forEach(row => {
+        const tr = document.createElement("tr");
     
+        const minutes = Math.floor(row.seconds / 60);
+        const seconds = row.seconds % 60;
+    
+        const time = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+    
+        const values = [
+          formatDisplayDate(row, false),
+          row.city_name,
+          row.forecastText,
+          row.actualText,
+          time,
+          row.coins > 0 ? `+${row.coins}` : "0"
+        ];
+    
+        values.forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+    
+        tbody.appendChild(tr);
+      });
+    }
+        
     function renderRows() {
       tbody.innerHTML = "";
 
@@ -1680,6 +1730,10 @@
       }
       if (state.mode === "wagers") {
         renderWagersRows(pageRows);
+        return;
+      }
+      if (state.mode === "minigames") {
+        renderMinigameRows(pageRows);
         return;
       }
 
@@ -1742,6 +1796,8 @@
     function renderSourceLine(mode = state.mode) {
       const box = document.getElementById("historySourceLine");
       if (!box) return;
+      box.hidden = mode === "minigames";
+      if (box.hidden) return;
 
       const list = SOURCES_BY_MODE[mode] || [];
       const links = list.map(s =>
@@ -1768,9 +1824,12 @@
 
     function updateDateHeaderLabel() {
       const cfg = modeConfigFor(state.mode);
-      subtitleEl.textContent = state.mode === "wagers"
-        ? "Filter, search, sort, and paginate my wagers."
-        : `Filter, search, sort, and paginate my ${cfg.label.toLowerCase()} forecasts.`;
+      subtitleEl.textContent =
+        state.mode === "minigames"
+          ? "Filter, search, sort, and paginate my minigame results."
+          : state.mode === "wagers"
+            ? "Filter, search, sort, and paginate my wagers."
+            : `Filter, search, sort, and paginate my ${cfg.label.toLowerCase()} forecasts.`;
       updateSortIndicators();
     }
 
@@ -1781,6 +1840,7 @@
       const isFinance = state.mode === "finance";
       const isQuestions = state.mode === "questions";
       const isWagers = state.mode === "wagers";
+      const isMinigames = state.mode === "minigames";
     
       tempsModeBtn.classList.toggle("active", isTemps);
       financeModeBtn.classList.toggle("active", isFinance);    
@@ -1790,6 +1850,8 @@
       questionsModeBtn.classList.toggle("secondary", !isQuestions);
       wagersModeBtn.classList.toggle("active", isWagers);
       wagersModeBtn.classList.toggle("secondary", !isWagers);
+      minigamesModeBtn.classList.toggle("active", isMinigames);
+      minigamesModeBtn.classList.toggle("secondary", !isMinigames);
     
       dailyModeBtn.classList.toggle("active", isDaily);
       hourlyModeBtn.classList.toggle("active", isHourly);    
@@ -1800,8 +1862,10 @@
         searchInput.placeholder = "City or Date";
       } else if (isFinance) {
         searchInput.placeholder = "Asset or Date";
+      } else if (isMinigames) {
+        searchInput.placeholder = "Minigame or Date";
       } else if (isWagers) {
-        searchInput.placeholder = "Type, Result or Date";
+        searchInput.placeholder = "Type, Result, or Date";
       } else {
         searchInput.placeholder = "Question or Date";
       }
@@ -1840,6 +1904,87 @@
       return anonUser.id;
     }
 
+    async function loadMinigamesHistory(userId) {
+      const [setResult, gardenResult] = await Promise.all([
+        client.from("daily_set")
+          .select("date,forecast,mistakes,seconds,reward_granted")
+          .eq("user_id", userId)
+          .not("completed_at", "is", null)
+          .order("date", { ascending: false }),
+    
+        client.from("daily_bunsweeper")
+          .select("date,forecast,lives_remaining,tiles_revealed,seconds")
+          .eq("user_id", userId)
+          .not("lives_remaining", "is", null)
+          .order("date", { ascending: false })
+      ]);
+    
+      if (state.mode !== "minigames") return;
+    
+      if (setResult.error || gardenResult.error) {
+        const error = setResult.error || gardenResult.error;
+        state.rows = [];
+        applyFilters();
+        setStatus(`Failed to load minigames: ${error.message}`, "error");
+        return;
+      }
+    
+      const setRows = (setResult.data || []).map(row => {
+        const correct = row.forecast === 0
+          ? row.mistakes === 0
+          : [2, 4, 6].includes(row.forecast)
+            && row.mistakes >= row.forecast - 1
+            && row.mistakes <= row.forecast;
+    
+        const forecastLabel = {
+          0: "0",
+          2: "1–2",
+          4: "3–4",
+          6: "5–6"
+        }[row.forecast];
+    
+        return {
+          id: `set-${row.date}`,
+          date: row.date,
+          city_name: "Daily Set 🎴",
+          forecastText: row.forecast == null
+            ? "—"
+            : `${forecastLabel} ${correct ? "✅" : "❌"}`,
+          actualText: `${row.mistakes} mistake${row.mistakes === 1 ? "" : "s"}`,
+          seconds: row.seconds,
+          coins: row.reward_granted ? 1 + Number(correct) : 0
+        };
+      });
+    
+      const gardenRows = (gardenResult.data || []).map(row => {
+        const won = row.lives_remaining > 0;
+        const correct = row.forecast != null
+          && row.forecast === row.lives_remaining;
+    
+        return {
+          id: `garden-${row.date}`,
+          date: row.date,
+          city_name: "Bunsweeper ⚡",
+          forecastText: row.forecast == null
+            ? "—"
+            : `${row.forecast === 0 ? "Failure" : row.forecast + " lives"} ${correct ? "✅" : "❌"}`,
+          actualText: won
+            ? `${row.lives_remaining} ${row.lives_remaining === 1 ? "life" : "lives"} left`
+            : "Failed",
+          seconds: row.seconds,
+          coins: won ? 1 + Number(correct) : 0
+        };
+      });
+    
+      state.rows = [...setRows, ...gardenRows];
+      state.page = 1;
+      state.sortBy = "date";
+      state.sortDir = "desc";
+    
+      setStatus(`Loaded ${state.rows.length} minigame record(s)`);
+      applyFilters();
+    }
+
     async function loadData() {
       let userId;
       try {
@@ -1860,6 +2005,10 @@
 
       setStatus("Loading forecast history...", "loading");
       renderSourceLine(state.mode);
+      if (state.mode === "minigames") {
+        await loadMinigamesHistory(userId);
+        return;
+      }
 
       if (state.mode === "wagers") {
         wagerTotalValue.textContent = "…";
@@ -1966,20 +2115,22 @@
       loadData();
     }
 
-    tableHeaders.forEach((th) => {
-      th.addEventListener("click", () => {
-        const key = th.dataset.sort;
-
-        if (state.mode === "hourly" && (key === "color" || key === "aura")) return;
-
-        if (state.sortBy === key) {
-          state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
-        } else {
-          state.sortBy = key;
-          state.sortDir = defaultSortDirection[key] || "desc";
-        }
-        applyFilters(false);
-      });
+    table.querySelector("thead").addEventListener("click", (e) => {
+      const th = e.target.closest("th[data-sort]");
+      if (!th) return;
+    
+      const key = th.dataset.sort;
+    
+      if (state.mode === "hourly" && (key === "color" || key === "aura")) return;
+    
+      if (state.sortBy === key) {
+        state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      } else {
+        state.sortBy = key;
+        state.sortDir = defaultSortDirection[key] || "desc";
+      }
+    
+      applyFilters(false);
     });
     
     tempsModeBtn.addEventListener("click", () => setMode("daily"));
@@ -1988,6 +2139,7 @@
     financeModeBtn.addEventListener("click", () => setMode("finance"));
     questionsModeBtn.addEventListener("click", () => setMode("questions"));
     wagersModeBtn.addEventListener("click", () => setMode("wagers"));
+    minigamesModeBtn.addEventListener("click", () => setMode("minigames"));
 
     searchInput.addEventListener("input", () => applyFilters());
     fromDateInput.addEventListener("input", (e) => {
