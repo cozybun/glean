@@ -29,7 +29,9 @@
       <a href="/qs"> 🧠 Questions </a>
 
       <div class="glean-nav-label"> 🎮 Minigames </div>
-      <a href="/set"> 🃏 Set </a>
+      <a href="/minigames"> 🎮 All Minigames </a>
+      <a href="/set"> 🃏 Pet Set </a>
+      <a href="/bunsweeper"> ⚡ Bunsweeper </a>
 
       <hr>
       <a href="/history"> 📅 History </a>
