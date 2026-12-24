@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> Minigames 🎮 </title>
+
+  <style>
+    :root {
+      --brand-purple: #DA70D6;
+      --dark-purple: #9370DB;
+      --brand-green: #3E9B0A;
+      --dark-green: #228B22;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 1rem;
+      background: #faf7ff;
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      color: #374151;
+    }
+
+    h1 {
+      color: var(--dark-purple);
+      margin: 2rem 0;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      max-width: 520px;
+      margin: 2rem auto;
+    }
+
+    .game-card {
+      padding: 1.5rem 1rem;
+      background: white;
+      border: 1px solid #e9deff;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    }
+
+    .game-icon { font-size: 3rem; }
+
+    .game-card h2 {
+      margin: 0.75rem 0;
+      color: var(--dark-purple);
+    }
+
+    .game-card p {
+      line-height: 1.5;
+      min-height: 3rem;
+    }
+
+    .play-btn {
+      display: block;
+      padding: 0.85rem;
+      border-radius: 10px;
+      text-decoration: none;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .set-btn { background: var(--brand-purple); }
+    .set-btn:hover { background: var(--dark-purple); }
+
+    .sweep-btn { background: var(--brand-green); }
+    .sweep-btn:hover { background: var(--dark-green); }
+
+    @media (max-width: 480px) {
+      .game-grid {
+        grid-template-columns: 1fr;
+        max-width: 280px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1> 🎮 Minigames </h1>
+
+  <main class="game-grid">
+
+    <section class="game-card">
+      <div class="game-icon"> 🐾 </div>
+      <h2>Pet Set</h2>
+      <p>Find matching sets of cute animal cards!</p>
+      <a class="play-btn set-btn" href="/set"> Play </a>
+    </section>
+
+    <section class="game-card">
+      <div class="game-icon"> ⚡ </div>
+      <h2> Bunsweeper </h2>
+      <p> Clear the garden & avoid spicy hay! </p>
+      <a class="play-btn sweep-btn" href="/bunsweeper"> Play </a>
+    </section>
+
+  </main>
+
+  <script src="/nav.js"></script>
+</body>
+</html>
