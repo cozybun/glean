@@ -1,6 +1,13 @@
 (() => {
   if (document.getElementById("glean-nav-toggle")) return;
 
+  if (!document.querySelector('link[href="/nav.css"]')) {
+    const stylesheet = document.createElement("link");
+    stylesheet.rel = "stylesheet";
+    stylesheet.href = "/nav.css";
+    document.head.appendChild(stylesheet);
+  }
+  
   const toggle = document.createElement("button");
   toggle.id = "glean-nav-toggle";
   toggle.type = "button";
