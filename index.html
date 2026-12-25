@@ -116,6 +116,19 @@
     
     .quick-start h2 { margin-bottom: 0.75rem; }
     .quick-start p { margin: 1rem 0; }
+    .music-credits {
+      color: var(--dark-purple);
+      font-size: 1.1rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+    
+    .music-credits p {
+      margin: 1.8rem 0;
+      line-height: 1.5;
+    }
+    
+    .music-credits a { color: var(--dark-blue); }
     
     .welcome-nav {
       display: flex;
@@ -226,12 +239,29 @@
         <br> I'm a solo dev aiming to polish and push updates. Please be patient and stay tuned 😊 </p>
       </div>
       <div id="quickStartPanel" class="quick-start hidden">
-        <h2> Quick Start </h2>
+        <h2> Quick Start </h2><br>
       
         <p> 🔮 Save a Finance or Temps forecast (no signup needed) </p>
         <p> 🎯 Check your scores and make forecasts daily </p>
         <p> 🎮 Play minigames while waiting for results </p>
         <p> 🏆 Earn coins, build streaks, and compete with animal rivals </p>
+      </div>
+      <div id="creditsPanel" class="music-credits hidden">
+        <h2> Music Credits 🎵 </h2>
+      
+        <p> Main soundtrack by
+          <a href="https://purrplecat.com/" target="_blank"
+             rel="noopener noreferrer">Purrple Cat</a>
+        </p>
+      
+        <p> Sea of Stars • Sea of Stars 2 <br>
+            Multiverse • Multiverse 2 </p>
+      
+        <p> Licensed under
+          <a href="https://creativecommons.org/licenses/by/4.0/"
+             target="_blank" rel="noopener noreferrer"> CC BY 4.0 </a>
+          <br> Playback modified with EQ and volume adjustments
+        </p>
       </div>
       <div id="learnPanel" class="learn-text">
         <p> Make forecasts for everyday events and get simple shareable scores of your accuracy. <br>
@@ -246,6 +276,7 @@
         <div class="welcome-dots" aria-hidden="true">
           <span class="welcome-dot active" id="welcomeDot0"></span>
           <span class="welcome-dot" id="welcomeDot1"></span>
+          <span class="welcome-dot" id="welcomeDot2"></span>
         </div>
       
         <button type="button" id="nextWelcomeBtn">
@@ -315,7 +346,8 @@
     
     const welcomeDot0 = document.getElementById("welcomeDot0");
     const welcomeDot1 = document.getElementById("welcomeDot1");
-    
+    const welcomeDot2 = document.getElementById("welcomeDot2");
+    const creditsPanel = document.getElementById("creditsPanel");
     let welcomePage = 0;
     
     function showWelcomePage(page) {
@@ -323,20 +355,22 @@
     
       alphaNotice.classList.toggle("hidden", page !== 0);
       quickStartPanel.classList.toggle("hidden", page !== 1);
+      creditsPanel.classList.toggle("hidden", page !== 2);
     
       prevWelcomeBtn.disabled = page === 0;
-      nextWelcomeBtn.disabled = page === 1;
+      nextWelcomeBtn.disabled = page === 2;
     
       welcomeDot0.classList.toggle("active", page === 0);
       welcomeDot1.classList.toggle("active", page === 1);
+      welcomeDot2.classList.toggle("active", page === 2);
     }
     
     prevWelcomeBtn.addEventListener("click", () => {
-      showWelcomePage(0);
+      showWelcomePage(Math.max(0, welcomePage - 1));
     });
     
     nextWelcomeBtn.addEventListener("click", () => {
-      showWelcomePage(1);
+      showWelcomePage(Math.min(2, welcomePage + 1));
     });
     
     learnBtn.addEventListener("click", () => {
@@ -348,6 +382,7 @@
       if (isShowing) {
         alphaNotice.classList.add("hidden");
         quickStartPanel.classList.add("hidden");
+        creditsPanel.classList.add("hidden");
       } else {
         showWelcomePage(welcomePage);
       }
