@@ -192,10 +192,9 @@
     }
   
     const useEQ = !scoreMode;
-  
-    bassEQ.gain.value = useEQ ? -9 : 0;
-    midEQ.gain.value = useEQ ? -2 : 0;
-    trebleEQ.gain.value = useEQ ? -4 : 0;
+    bassEQ.gain.value = useEQ ? -15 : 0;
+    midEQ.gain.value = useEQ ? -3 : 0;
+    trebleEQ.gain.value = useEQ ? -8 : 0;
   
     if (audioContext.state === "suspended") {
       await audioContext.resume();
