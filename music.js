@@ -4,6 +4,60 @@
   const VOLUME_LABELS = ["0", "33", "67"];
 
   const mainMusicPlaylist = [
+    // Sea of Stars & Sea of Stars 2
+    { title: "Meteorites", src: "audio/Meteorites.mp3" },
+    { title: "Wishes", src: "audio/Wishes.mp3" },
+    { title: "Take Me With You", src: "audio/Take Me With You.mp3" },
+    { title: "Sea of Stars", src: "audio/Sea of Stars.mp3" },
+    { title: "Aether", src: "audio/Aether.mp3" },
+    { title: "Supernova", src: "audio/Supernova.mp3" },
+    { title: "Stars Collide", src: "audio/Stars Collide.mp3" },
+    { title: "Out of the Blue", src: "audio/Out of the Blue.mp3" },
+    { title: "Timeless", src: "audio/Timeless.mp3" },
+    { title: "Deja Vu", src: "audio/Deja Vu.mp3" },
+
+    { title: "Oddity", src: "audio/Oddity.mp3" },
+    { title: "Luminous", src: "audio/Luminous.mp3" },
+    { title: "Once in a Lifetime", src: "audio/Once in a Lifetime.mp3" },
+    { title: "Glowing Tides", src: "audio/Glowing Tides.mp3" },
+    { title: "Elevated", src: "audio/Elevated.mp3" },
+    { title: "Distant Ships", src: "audio/Distant Ships.mp3" },
+    { title: "Celestial Sands", src: "audio/Celestial Sands.mp3" },
+    { title: "Nightfall", src: "audio/Nightfall.mp3" },
+    { title: "Magical Moments", src: "audio/Magical Moments.mp3" },
+    { title: "Starlit Beach", src: "audio/Starlit Beach.mp3" },
+    { title: "Satellite", src: "audio/Satellite.mp3" },
+    { title: "Fallen", src: "audio/Fallen.mp3" },
+    { title: "Constellations", src: "audio/Constellations.mp3" },
+
+    // Multiverse & Multiverse 2
+    { title: "Starseed", src: "audio/Starseed.mp3" },
+    { title: "Creation", src: "audio/Creation.mp3" },
+    { title: "Otherworldly", src: "audio/Otherworldly.mp3" },
+    { title: "Fourth Dimension", src: "audio/Fourth Dimension.mp3" },
+    { title: "Rift in Time", src: "audio/Rift in Time.mp3" },
+    { title: "Stasis", src: "audio/Stasis.mp3" },
+    { title: "Exhale", src: "audio/Exhale.mp3" },
+    { title: "Planetary Alignment", src: "audio/Planetary Alignment.mp3" },
+    { title: "Cosmic Echoes", src: "audio/Cosmic Echoes.mp3" },
+    { title: "UFO", src: "audio/UFO.mp3" },
+
+    { title: "Awakenings", src: "audio/Awakenings.mp3" },
+    { title: "Ethereal", src: "audio/Ethereal.mp3" },
+    { title: "Transformation", src: "audio/Transformation.mp3" },
+    { title: "Egress", src: "audio/Egress.mp3" },
+    { title: "Refractions", src: "audio/Refractions.mp3" },
+    { title: "Nexus", src: "audio/Nexus.mp3" },
+    { title: "Rewind", src: "audio/Rewind.mp3" },
+    { title: "Unreality", src: "audio/Unreality.mp3" },
+    { title: "Upside Down", src: "audio/Upside Down.mp3" },
+    { title: "In Between", src: "audio/In Between.mp3" },
+    { title: "Paradox", src: "audio/Paradox.mp3" },
+    { title: "Convergence", src: "audio/Convergence.mp3" },
+    { title: "Intertwined", src: "audio/Intertwined.mp3" }
+    ]
+
+  const minigamesMusicPlaylist = [
     { title: "Dreamcore Tone", src: "audio/1 Dreamcore Tone.wav" },
     { title: "Dreamcore Ice Cream", src: "audio/2 Dreamcore Ice Cream.wav" },
     { title: "Dreamcore Lost", src: "audio/3 Dreamcore Lost.wav" },
@@ -40,13 +94,7 @@
     { title: "Dream Damage Deluxe", src: "audio/8 Dream Damage Deluxe.wav" },
   ]
 
-  const minigamesMusicPlaylist = [
-    { title: "Emerald Canopy", src: "audio/1_emerald_canopy.flac" },
-    { title: "Frostbound Echoes", src: "audio/2_frostbound_echoes.flac" },
-    { title: "Celestial Radiance", src: "audio/6_celestial_radiance.flac" }
-  ];
-
-  const isMinigame = /(?:^|\/)set(?:\.html)?\/?$/i.test(
+  const isMinigame = /(?:^|\/)(set|bunsweeper)(?:\.html)?\/?$/i.test(
     window.location.pathname
   );
   
@@ -76,8 +124,8 @@
   if (!audio) return;
   audio.preload = "none";
   audio.loop = false;
-  audio.defaultPlaybackRate = 0.8;
-  audio.playbackRate = 0.8;
+  audio.defaultPlaybackRate = isMinigame ? 0.8 : 1.0;
+  audio.playbackRate = audio.defaultPlaybackRate;
   audio.preservesPitch = true;
 
   const safeReadStorage = () => {
@@ -106,6 +154,53 @@
   let hasUserGesture = false;
   let scoreMode = null;
   let scoreTrackIndex = 0;
+  let audioContext = null;
+  let bassEQ = null;
+  let midEQ = null;
+  let trebleEQ = null;
+  
+  const prepareEQ = async () => {
+    if (isMinigame) return;
+  
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+  
+    if (!AudioContextClass) return;
+  
+    if (!audioContext) {
+      audioContext = new AudioContextClass();
+  
+      const source = audioContext.createMediaElementSource(audio);
+  
+      bassEQ = audioContext.createBiquadFilter();
+      bassEQ.type = "lowshelf";
+      bassEQ.frequency.value = 150;
+  
+      midEQ = audioContext.createBiquadFilter();
+      midEQ.type = "peaking";
+      midEQ.frequency.value = 250;
+      midEQ.Q.value = 1;
+  
+      trebleEQ = audioContext.createBiquadFilter();
+      trebleEQ.type = "highshelf";
+      trebleEQ.frequency.value = 5000;
+  
+      source.connect(bassEQ);
+      bassEQ.connect(midEQ);
+      midEQ.connect(trebleEQ);
+      trebleEQ.connect(audioContext.destination);
+    }
+  
+    const useEQ = !scoreMode;
+  
+    bassEQ.gain.value = useEQ ? -9 : 0;
+    midEQ.gain.value = useEQ ? -2 : 0;
+    trebleEQ.gain.value = useEQ ? -4 : 0;
+  
+    if (audioContext.state === "suspended") {
+      await audioContext.resume();
+    }
+  };
 
   const resetAudio = () => {
     audio.pause();
@@ -147,7 +242,7 @@
       ? 1
       : (musicPlaylist[trackIndex]?.gain ?? 1);
   
-    audio.volume = vol * gain * (scoreMode ? 1 : 0.5);
+    audio.volume = vol * gain * 0.5;
     audio.muted = vol === 0;
   };
 
@@ -200,14 +295,19 @@
         audio.src = src;
         applyVolume();
         audio.load();
-        audio.playbackRate = audio.defaultPlaybackRate;
+        const speed = !scoreMode && isMinigame ? 0.8 : 1.0;
+        audio.defaultPlaybackRate = speed;
+        audio.playbackRate = speed;
   
         if (!scoreMode && ambientTime > 0) {
           audio.currentTime = ambientTime;
         }
       }
   
-      await audio.play();
+      await Promise.all([
+        prepareEQ(),
+        audio.play()
+      ]);
   
       if (status) status.textContent = "Playing";
   
