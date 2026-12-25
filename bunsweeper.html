@@ -225,6 +225,32 @@
     #instructions p { margin: 0.65rem 0; }
     #closeHelpBtn { margin-top: 1rem; }
 
+    .music-wrap {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    
+    #musicToggle, #setSoundToggle {
+      width: 1.8rem;
+      height: 1.8rem;
+      border: 1px solid #888;
+      border-radius: 10px;
+      background: #fff;
+      padding: 0;
+      font-size: 1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    #musicStatus {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
     @media (max-width: 600px) {
       :root {
         --tile-size: 28px;
@@ -243,7 +269,17 @@
 </head>
 
 <body>
-
+  <div class="music-wrap">
+  <button id="musicToggle" type="button"
+          aria-label="Change music volume"> 🔇 </button>
+  <span id="musicStatus"> 0 </span>
+  <button id="setSoundToggle" type="button"
+    aria-label="Toggle sound effects"
+    aria-pressed="true"> 🔔 </button>
+  </div>
+  
+  <audio id="bgMusic" preload="none"
+         aria-label="Background music"></audio>
   <h1> 🐰 Bunsweeper ⚡ </h1>
   <div class="controls">
     <button class="control-btn mode-btn" id="dailyBtn">
@@ -384,6 +420,104 @@
     const forecastSelect = document.getElementById("forecastSelect");
     const forecastResult = document.getElementById("forecastResult");
     const timerEl = document.getElementById("timer");
+
+    let setAudioContext = null;
+    let setSoundsEnabled = true;
+    
+    try {
+      setSoundsEnabled =
+        localStorage.getItem("glean_set_sounds") !== "off";
+    } catch {}
+    
+    const setSoundToggle = document.getElementById("setSoundToggle");
+    
+    function updateSetSoundToggle() {
+      setSoundToggle.textContent = setSoundsEnabled ? "🔔" : "🔕";
+      setSoundToggle.setAttribute("aria-pressed", String(setSoundsEnabled));
+    }
+    
+    updateSetSoundToggle();
+    
+    setSoundToggle.addEventListener("click", () => {
+      setSoundsEnabled = !setSoundsEnabled;
+    
+      try {
+        localStorage.setItem(
+          "glean_set_sounds",
+          setSoundsEnabled ? "on" : "off"
+        );
+      } catch {}
+    
+      updateSetSoundToggle();
+    
+      if (setSoundsEnabled) playSetSound("pop");
+    });
+    
+    async function playSetSound(type) {
+      if (!setSoundsEnabled) return;
+    
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+    
+        if (!setAudioContext) {
+          setAudioContext = new AudioContext();
+        }
+    
+        const ctx = setAudioContext;
+    
+        if (ctx.state !== "running") {
+          await ctx.resume();
+        }
+    
+        if (!setSoundsEnabled) return;
+    
+        const now = ctx.currentTime + 0.01;
+    
+        function tone(freq, start, duration, volume, endFreq = freq) {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+    
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(freq, start);
+          oscillator.frequency.exponentialRampToValueAtTime(
+            endFreq, start + duration
+          );
+    
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+    
+          oscillator.connect(gain);
+          gain.connect(ctx.destination);
+    
+          oscillator.start(start);
+          oscillator.stop(start + duration);
+        }
+    
+        function bell(freq, start, duration, volume) {
+          tone(freq, start, duration, volume);
+          tone(freq * 2, start, duration * 0.65, volume * 0.15);
+        }
+    
+        if (type === "pop") {
+          tone(520, now, 0.08, 0.07, 280);
+        }
+    
+        if (type === "set") {
+          bell(659.25, now, 0.20, 0.10);
+          bell(880, now + 0.10, 0.28, 0.12);
+        }
+    
+        if (type === "win") {
+          bell(523.25, now, 0.30, 0.10);
+          bell(659.25, now + 0.14, 0.35, 0.11);
+          bell(1046.50, now + 0.28, 0.50, 0.13);
+        }
+      } catch (error) {
+        console.warn("Set sound unavailable:", error);
+      }
+    }
     
     function getPacificDate() {
       const parts = new Intl.DateTimeFormat("en-US", {
@@ -710,12 +844,15 @@
     }
 
     function endGame(won) {
+      if (gameOver) return;
       gameOver = true;
+    
+      if (won) playSetSound("win");
       if (gameMode === "daily") { dailyEndAt = Date.now(); }
 
       statusEl.textContent = won
-        ? "Garden cleared! You earned a carrot! 🐰🥕"
-        : "Oh no! You ran out of lives. Try a new garden! 🐰";
+        ? "Garden cleared! You earned a carrot! 🥕"
+        : "Oh no! You ran out of lives. Try a new garden! 😭";
 
       // Show all hazard locations at the end
       tiles.forEach(tile => {
@@ -780,6 +917,9 @@
           );
 
           btn.addEventListener("click", () => {
+            if (gameOver || dailyBusy || dailyBlocked) return;          
+            playSetSound("pop");
+          
             if (tiles[index].revealed) {
               chordTile(index);
             } else if (markMode) {
@@ -791,6 +931,12 @@
 
           btn.addEventListener("contextmenu", event => {
             event.preventDefault();
+          
+            if (gameOver || dailyBusy || dailyBlocked) return;
+            if (tiles[index].revealed) return;
+            if (gameMode === "daily" && !started) return;
+          
+            playSetSound("pop");
             toggleMark(index);
           });
 
@@ -1275,6 +1421,7 @@
     }, 1000);
     newGame();
   </script>
+  <script src="/music.js"></script>
   <script src="/nav.js"></script>
 </body>
 </html>
