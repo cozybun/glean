@@ -280,48 +280,94 @@
       : "Music Off";
   };
 
+  let playbackAttempt = 0;
+
   const tryPlay = async () => {
     if (!isMusicEnabled() || !hasUserGesture) return;
-  
-    try {
+
+    const attempt = ++playbackAttempt;
+    const maxAttempts = scoreMode
+      ? SCORE_LOOPS[scoreMode].length
+      : musicPlaylist.length;
+
+    for (let i = 0; i < maxAttempts; i++) {
+      if (attempt !== playbackAttempt || !isMusicEnabled()) return;
+
       const src = scoreMode
         ? SCORE_LOOPS[scoreMode]?.[scoreTrackIndex]
         : musicPlaylist[trackIndex]?.src;
-  
-      if (!src) return;
-  
-      if (audio.getAttribute("src") !== src) {
-        audio.src = src;
-        applyVolume();
-        audio.load();
-        const speed = !scoreMode && isMinigame ? 0.8 : 1.0;
-        audio.defaultPlaybackRate = speed;
-        audio.playbackRate = speed;
-  
-        if (!scoreMode && ambientTime > 0) {
-          audio.currentTime = ambientTime;
+
+      const title = scoreMode
+        ? src
+        : musicPlaylist[trackIndex]?.title;
+
+      try {
+        if (!src) {
+          throw new DOMException("Missing track", "NotSupportedError");
         }
+
+        if (audio.getAttribute("src") !== src) {
+          audio.src = src;
+          applyVolume();
+          audio.load();
+
+          const speed = !scoreMode && isMinigame ? 0.8 : 1.0;
+          audio.defaultPlaybackRate = speed;
+          audio.playbackRate = speed;
+
+          if (!scoreMode && ambientTime > 0) {
+            audio.currentTime = ambientTime;
+          }
+        }
+
+        await Promise.all([
+          prepareEQ(),
+          audio.play()
+        ]);
+
+        if (attempt !== playbackAttempt || !isMusicEnabled()) return;
+
+        if (status) status.textContent = "Playing";
+        saveState();
+        return;
+
+      } catch (err) {
+        if (attempt !== playbackAttempt || !isMusicEnabled()) return;
+        if (err.name === "AbortError") return;
+
+        console.warn("Playback failed:", title, src, err);
+
+        if (err.name === "NotAllowedError") {
+          if (status) status.textContent = "Tap again to enable";
+          return;
+        }
+
+        const mediaError = audio.error;
+
+        if (
+          err.name !== "NotSupportedError" &&
+          ![2, 3, 4].includes(mediaError?.code)
+        ) {
+          if (status) status.textContent = "Playback unavailable";
+          return;
+        }
+
+        console.warn("Skipping unavailable track:", title);
+
+        if (scoreMode) {
+          const list = SCORE_LOOPS[scoreMode];
+          scoreTrackIndex = (scoreTrackIndex + 1) % list.length;
+          setScoreTrack();
+        } else {
+          setTrack(trackIndex + 1, false);
+        }
+
+        saveState();
       }
-  
-      await Promise.all([
-        prepareEQ(),
-        audio.play()
-      ]);
-  
-      if (status) status.textContent = "Playing";
-  
-    } catch (err) {
-      if (err.name === "AbortError") return;
-  
-      console.error("Playback failed:", err);
-      volumeStep = 0;
-      applyVolume();
-      updateUi();
-  
-      if (status) status.textContent = "Tap again to enable";
-  
-      saveState();
     }
+
+    if (status) status.textContent = "No playable tracks found";
+    console.error("All tracks in the playlist failed.");
   };
 
   const cycleVolume = () => {
@@ -333,6 +379,7 @@
       hasUserGesture = true;
       tryPlay();
     } else {
+      playbackAttempt++;
       audio.pause();
       if (status) status.textContent = "Music Off";
     }
