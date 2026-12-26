@@ -168,6 +168,7 @@
       <div class="glean-nav-label"> 🎮 Minigames </div>
       <a href="/set"> 🎴 Pet Set </a>
       <a href="/bunsweeper"> ⚡ Bunsweeper </a>
+      <a href="/ptp"> ⏮️ Predict the Past </a>
 
       <hr>
       <a href="/history"> 📅 History </a>
