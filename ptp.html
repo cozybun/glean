@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title> Predict the Past ⏮️ | Glean 🔮 </title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --bg: #faf7ff;
+      --brand-purple: #DA70D6;
+      --dark-purple: #9370DB;
+      --brand-green: #3E9B0A;
+      --dark-green: #228B22;
+      --brand-blue: #6495ED;
+      --dark-blue: #4169E1;
+      --brand-red: #D70040;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 1rem;
+      background: var(--bg);
+      font-family: Arial, Helvetica, sans-serif;
+      color: #374151;
+      text-align: center;
+    }
+
+    #ptpApp {
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      color: var(--dark-purple);
+      margin: 1.5rem 0;
+    }
+
+    #dailyDate {
+      color: var(--dark-purple);
+      margin-bottom: 1.5rem;
+    }
+
+    #ptpApp button {
+      border: none;
+      border-radius: 9px;
+      background: var(--dark-purple);
+      color: white;
+      padding: 0.85rem 1rem;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #ptpApp button:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+
+    .music-controls {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    #ptpApp #musicToggle {
+      background: white;
+      border: 1px solid #d9b7f5;
+      border-radius: 10px;
+      padding: 0.5rem;
+    }
+
+    #progress {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin: 1.5rem 0;
+    }
+
+    .progress-square {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: #e9deff;
+    }
+
+    .progress-square.correct {
+      background: var(--brand-green);
+    }
+
+    .progress-square.incorrect {
+      background: var(--brand-red);
+    }
+
+    .question-card {
+      padding: 1.5rem;
+      border: 1px solid #e9deff;
+      border-radius: 16px;
+      background: white;
+    }
+
+    #questionNumber {
+      color: var(--dark-purple);
+      font-weight: bold;
+    }
+
+    #questionText {
+      font-size: 1.3rem;
+      line-height: 1.6;
+      margin: 1.5rem 0;
+    }
+
+    .answer-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    #ptpApp .answer-btn.correct {
+      background: var(--brand-green);
+      opacity: 1;
+    }
+
+    #ptpApp .answer-btn.incorrect {
+      background: var(--brand-red);
+      opacity: 1;
+    }
+
+    #feedback {
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    #temperatures {
+      line-height: 1.6;
+      margin: 0.75rem 0;
+    }
+
+    #ptpApp #nextBtn {
+      background: var(--brand-blue);
+      margin-top: 1rem;
+    }
+
+    #ptpApp #shareBtn {
+      background: var(--brand-green);
+    }
+
+    #ptpApp #shareBtn:hover {
+      background: var(--dark-green);
+    }
+
+    #resultPanel {
+      margin: 1.5rem 0;
+    }
+
+    #finalScore {
+      color: var(--dark-purple);
+      font-size: 1.6rem;
+      font-weight: bold;
+    }
+
+    #rewardText {
+      color: var(--brand-green);
+      font-weight: bold;
+    }
+
+    #status {
+      color: var(--dark-purple);
+      font-weight: bold;
+      line-height: 1.6;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 480px) {
+      .question-card { padding: 1rem; }
+      #questionText { font-size: 1.15rem; }
+      #ptpApp .answer-btn {
+        padding: 0.8rem 0.25rem;
+        font-size: 0.95rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main id="ptpApp">
+
+    <div class="music-controls">
+      <audio id="bgMusic" preload="none"></audio>
+      <button id="musicToggle" type="button">🔇</button>
+    </div>
+
+    <h1> Predict the Past ⏮️ </h1>
+    <p id="dailyDate"></p>
+
+    <p id="status" aria-live="polite">
+      Loading today's questions...
+    </p>
+
+    <a id="homeLink" href="/home" hidden> Return to Home 🏠 </a>
+    <button id="retryBtn" hidden> Try Again </button>
+
+    <section id="gamePanel" hidden>
+
+      <div id="progress" aria-label="Daily progress"></div>
+
+      <div class="question-card">
+
+        <div id="questionNumber"></div>
+        <p id="questionText"></p>
+
+        <div class="answer-buttons">
+          <button class="answer-btn" data-answer="Higher">
+            Higher ↑
+          </button>
+
+          <button class="answer-btn" data-answer="Lower">
+            Lower ↓
+          </button>
+
+          <button class="answer-btn" data-answer="Same">
+            Same =
+          </button>
+        </div>
+
+        <div id="feedback" aria-live="polite" hidden></div>
+        <p id="temperatures" hidden></p>
+
+        <button id="nextBtn" hidden> Next Question </button>
+
+      </div>
+
+      <section id="resultPanel" hidden>
+        <p id="finalScore"></p>
+        <p id="rewardText"></p>
+        <button id="shareBtn"> Share </button>
+      </section>
+
+    </section>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://ckyqknlxmjqlkqnxhgef.supabase.co";
+    const SUPABASE_PUB_KEY = "sb_publishable_lQ27fzzwJf27dUWPEW8UQA_NTY7naO6";
+
+    const client = supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_PUB_KEY
+    );
+
+    const el = id => document.getElementById(id);
+
+    const answerButtons =
+      document.querySelectorAll(".answer-btn");
+
+    let game = null;
+    let activeIndex = 0;
+    let busy = false;
+
+    function formatDate(date) {
+      return new Date(date + "T12:00:00Z")
+        .toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          timeZone: "UTC"
+        });
+    }
+
+    function render() {
+      if (!game || game.status !== "ready") return;
+
+      el("gamePanel").hidden = false;
+      el("dailyDate").textContent = formatDate(game.date);
+
+      // Progress squares
+      el("progress").replaceChildren();
+
+      game.questions.forEach(q => {
+        const square = document.createElement("span");
+        square.className = "progress-square";
+
+        if (q.selected_answer !== null) {
+          square.classList.add(
+            q.correct ? "correct" : "incorrect"
+          );
+        }
+
+        square.setAttribute("aria-label",
+          q.selected_answer === null
+            ? "Unanswered"
+            : q.correct ? "Correct" : "Incorrect"
+        );
+
+        el("progress").appendChild(square);
+      });
+
+      const q = game.questions[activeIndex];
+      const answered = q.selected_answer !== null;
+
+      el("questionNumber").textContent =
+        `Question ${activeIndex + 1} of 5`;
+
+      el("questionText").textContent = q.question;
+
+      answerButtons.forEach(btn => {
+        btn.classList.remove("correct", "incorrect");
+        btn.disabled = busy || answered;
+
+        if (answered) {
+          if (btn.dataset.answer === q.correct_answer) {
+            btn.classList.add("correct");
+          } else if (btn.dataset.answer === q.selected_answer) {
+            btn.classList.add("incorrect");
+          }
+        }
+      });
+
+      el("feedback").hidden = !answered;
+      el("temperatures").hidden = !answered;
+
+      if (answered) {
+        el("feedback").textContent = q.correct
+          ? "Correct! ✅"
+          : `Incorrect! Answer: ${q.correct_answer}`;
+
+        el("feedback").style.color = q.correct
+          ? "var(--brand-green)"
+          : "var(--brand-red)";
+
+        el("temperatures").textContent =
+          `First: ${q.value_a_f}°F | Second: ${q.value_b_f}°F`;
+      }
+
+      el("nextBtn").hidden = !answered || game.completed;
+      el("resultPanel").hidden = !game.completed;
+
+      if (game.completed) {
+        el("finalScore").textContent =
+          `Score: ${game.score}/5`;
+
+        el("rewardText").textContent =
+          game.reward_granted
+            ? "Perfect score! +1 coin earned! 🪙"
+            : game.score === 5
+              ? "Perfect score! 🎉 No coin awarded"
+              : "Come back tomorrow for five new questions! 🐰";
+      }
+    }
+
+    async function loadGame() {
+      el("status").textContent = "Loading today's questions...";
+      el("retryBtn").hidden = true;
+      el("homeLink").hidden = true;
+
+      try {
+        const { data: sessionData, error: sessionError } =
+          await client.auth.getSession();
+
+        if (sessionError) throw sessionError;
+
+        if (!sessionData.session) {
+          el("status").textContent =
+            "🔮 Save your first Finance or Temps forecast to unlock Predict the Past!";
+
+          el("homeLink").hidden = false;
+          return;
+        }
+
+        const { data, error } =
+          await client.rpc("get_daily_ptp");
+
+        if (error) throw error;
+
+        game = data;
+
+        if (game.status === "coming_soon") {
+          el("status").textContent =
+            "Predict the Past launches on December 28! 🐰";
+          return;
+        }
+
+        if (game.status !== "ready") {
+          el("status").textContent =
+            "Today's puzzle is unavailable.";
+          return;
+        }
+
+        const nextIndex = game.questions.findIndex(
+          q => q.selected_answer === null
+        );
+
+        activeIndex = nextIndex === -1 ? 4 : nextIndex;
+
+        el("status").textContent = "";
+        render();
+
+      } catch (error) {
+        console.error("PTP load failed:", error);
+
+        el("status").textContent =
+          "Could not load today's puzzle.";
+
+        el("retryBtn").hidden = false;
+      }
+    }
+
+    async function submitAnswer(answer) {
+      if (busy || !game || game.completed) return;
+
+      const q = game.questions[activeIndex];
+
+      if (q.selected_answer !== null) return;
+
+      busy = true;
+      el("status").textContent = "";
+      render();
+
+      try {
+        const { data, error } =
+          await client.rpc("submit_daily_ptp_answer", {
+            p_date: game.date,
+            p_question_id: q.question_id,
+            p_answer: answer
+          });
+
+        if (error) throw error;
+
+        game = data;
+
+        if (game.completed) activeIndex = 4;
+
+      } catch (error) {
+        console.error("PTP answer failed:", error);
+
+        el("status").textContent =
+          "Could not save your answer. Please try again.";
+
+      } finally {
+        busy = false;
+        render();
+      }
+    }
+
+    answerButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        submitAnswer(btn.dataset.answer);
+      });
+    });
+
+    el("nextBtn").addEventListener("click", () => {
+      const nextIndex = game.questions.findIndex(
+        q => q.selected_answer === null
+      );
+
+      if (nextIndex !== -1) {
+        activeIndex = nextIndex;
+        render();
+      }
+    });
+
+    el("shareBtn").addEventListener("click", async () => {
+      if (!game?.completed) return;
+
+      const squares = game.questions
+        .map(q => q.correct ? "🟩" : "🟥")
+        .join("");
+
+      const shareText = [
+        `Predict the Past ⏮️ | ${formatDate(game.date)}`,
+        "",
+        squares,
+        `Score: ${game.score}/5`,
+        "",
+        "gleangame.com/ptp"
+      ].join("\n");
+
+      try {
+        await navigator.clipboard.writeText(shareText);
+
+        el("shareBtn").textContent = "Copied! ✅";
+
+        setTimeout(() => {
+          el("shareBtn").textContent = "Share";
+        }, 2000);
+
+      } catch {
+        window.prompt("Copy your score:", shareText);
+      }
+    });
+
+    el("retryBtn").addEventListener("click", loadGame);
+
+    loadGame();
+  </script>
+
+  <script src="/music.js"></script>
+  <script src="/nav.js"></script>
+</body>
+</html>
