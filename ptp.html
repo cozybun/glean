@@ -254,13 +254,36 @@
     );
 
     const el = id => document.getElementById(id);
-
-    const answerButtons =
-      document.querySelectorAll(".answer-btn");
+    const answerButtons = document.querySelectorAll(".answer-btn");
 
     let game = null;
     let activeIndex = 0;
     let busy = false;
+    
+    const PREVIEW_MODE = new URLSearchParams(window.location.search).get("preview") === "1";
+    
+    const previewQuestions = [
+      {
+        question: "On July 10, 1985, was the daily high in LA higher than, lower than, or the same as in NYC?",
+        a: 84, b: 79
+      },
+      {
+        question: "On January 15, 1992, was the daily low in NYC higher than, lower than, or the same as in HOU?",
+        a: 25, b: 44
+      },
+      {
+        question: "On May 20, 2003, was the daily high in LA higher than, lower than, or the same as in HOU?",
+        a: 78, b: 78
+      },
+      {
+        question: "In NYC, was the daily high on June 8, 1970 higher than, lower than, or the same as on June 10, 1975?",
+        a: 81, b: 85
+      },
+      {
+        question: "On March 12, 2010, was the daily low in HOU higher than, lower than, or the same as in LA?",
+        a: 59, b: 52
+      }
+    ];
 
     function formatDate(date) {
       return new Date(date + "T12:00:00Z")
@@ -346,10 +369,18 @@
 
         el("rewardText").textContent =
           game.reward_granted
-            ? "Perfect score! +1 coin earned! 🪙"
+            ? "Perfect score! 1 🪙 earned!"
             : game.score === 5
-              ? "Perfect score! 🎉 No coin awarded"
-              : "Come back tomorrow for five new questions! 🐰";
+              ? "Perfect score! 🎉"
+              : "Come back tomorrow for 5 new questions! 🐰";
+      }
+
+      if (PREVIEW_MODE) {
+        el("status").textContent = "Preview Mode — Fictional Data";
+      
+        if (game.completed && game.score === 5) {
+          el("rewardText").textContent = "Perfect score! 1 simulated 🪙";
+        }
       }
     }
 
@@ -357,6 +388,30 @@
       el("status").textContent = "Loading today's questions...";
       el("retryBtn").hidden = true;
       el("homeLink").hidden = true;
+
+      if (PREVIEW_MODE) {
+        game = {
+          status: "ready",
+          date: "2026-12-28",
+          score: 0,
+          completed: false,
+          reward_granted: false,
+          questions: previewQuestions.map((q, i) => ({
+            question_id: `preview-${i}`,
+            question: q.question,
+            selected_answer: null,
+            correct_answer: null,
+            correct: null,
+            value_a_f: null,
+            value_b_f: null
+          }))
+        };
+      
+        activeIndex = 0;
+        el("status").textContent = "Preview Mode — Fictional Data";
+        render();
+        return;
+      }
 
       try {
         const { data: sessionData, error: sessionError } =
@@ -422,16 +477,38 @@
       render();
 
       try {
-        const { data, error } =
-          await client.rpc("submit_daily_ptp_answer", {
-            p_date: game.date,
-            p_question_id: q.question_id,
-            p_answer: answer
-          });
-
-        if (error) throw error;
-
-        game = data;
+        if (PREVIEW_MODE) {
+          const sample = previewQuestions[activeIndex];
+        
+          q.selected_answer = answer;
+          q.correct_answer = sample.a > sample.b
+            ? "Higher"
+            : sample.a < sample.b
+              ? "Lower"
+              : "Same";
+        
+          q.correct = answer === q.correct_answer;
+          q.value_a_f = sample.a;
+          q.value_b_f = sample.b;
+        
+          game.score += Number(q.correct);
+        
+          game.completed = game.questions.every(
+            item => item.selected_answer !== null
+          );
+        
+        } else {
+          const { data, error } =
+            await client.rpc("submit_daily_ptp_answer", {
+              p_date: game.date,
+              p_question_id: q.question_id,
+              p_answer: answer
+            });
+        
+          if (error) throw error;
+        
+          game = data;
+        }
 
         if (game.completed) activeIndex = 4;
 
