@@ -19,6 +19,8 @@
       --dark-green: #228B22;
       --brand-purple: #DA70D6;
       --dark-purple: #9370DB;
+      --brand-blue: #6495ED;
+      --dark-blue: #4169E1; 
       --brand-red: #D70040;
     }
 
@@ -228,6 +230,21 @@
     
     #forecastResult { font-weight: bold; }
     
+    #status.result-win,
+    #forecastResult.result-win {
+      color: var(--brand-green);
+    }
+    
+    #status.result-loss,
+    #forecastResult.result-loss { color: var(--brand-red); }
+    
+    #shareScoreBtn {
+      background: var(--brand-blue);
+      margin: 0 auto 1rem;
+    }
+    
+    #shareScoreBtn:hover { background: var(--dark-blue) }
+    
     .tile.start-tile {
       background: #fde68a;
       border: 2px solid #d97706;
@@ -376,6 +393,9 @@
   <div id="status" aria-live="polite">
     Choose a tile to begin!
   </div>
+  <button class="control-btn" id="shareScoreBtn" hidden>
+    Share
+  </button>
 
   <div class="board-wrapper">
     <div id="board"></div>
@@ -388,8 +408,8 @@
     const client = window.supabase
       ? supabase.createClient(SUPABASE_URL, SUPABASE_PUB_KEY)
       : null;
-    const ROWS = 18;  // game configuration
-    const COLS = 18;
+    const ROWS = 19;  // game configuration
+    const COLS = 19;
     const HAZARDS = 80;
     const MAX_LIVES = 3;
     const STARTING_CREDITS = 0;
@@ -441,6 +461,7 @@
     let dailyUserId = null;
     let dailyBusy = false;
     let dailyBlocked = false;
+    let dailyResultSaved = false;
     
     const dailyBtn = document.getElementById("dailyBtn");
     const endlessBtn = document.getElementById("endlessBtn");
@@ -1142,6 +1163,69 @@
     
       return true;
     }
+
+    async function shareDailyScore() {
+      if (
+        gameMode !== "daily" ||
+        !gameOver ||
+        dailyBusy ||
+        (dailyUserId && !dailyResultSaved)
+      ) return;
+    
+      const won = lives > 0;
+    
+      const hearts =
+        "❤️".repeat(lives) +
+        "🖤".repeat(MAX_LIVES - lives);
+    
+      const displayDate = new Date(
+        date + "T12:00:00"
+      ).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+    
+      const seconds = Math.max(
+        1,
+        Math.floor((dailyEndAt - dailyStartAt) / 1000)
+      );
+    
+      const time =
+        String(Math.floor(seconds / 60)).padStart(2, "0") +
+        ":" +
+        String(seconds % 60).padStart(2, "0");
+    
+      const reward = dailyUserId && dailyResultSaved && won
+        ? 1 + Number(forecast === lives)
+        : 0;
+    
+      const shareText = [
+        "🐰 Bunsweeper ⚡",
+        displayDate,
+        "",
+        `${hearts} ${won ? "Cleared!" : "Failed!"}`,
+        `🌱 ${safeRevealed}/${SAFE_TILES}`,
+        `⏳ ${time}`,
+        `🪙 +${reward}`,
+        "",
+        "gleangame.com/bunsweeper"
+      ].join("\n");
+    
+      try {
+        await navigator.clipboard.writeText(shareText);
+    
+        const btn = document.getElementById("shareScoreBtn");
+        btn.textContent = "Copied! ✅";
+    
+        setTimeout(() => {
+          btn.textContent = "Share";
+        }, 2000);
+    
+      } catch (error) {
+        window.prompt("Copy your score:", shareText);
+      }
+    }
     
     function updateTimer() {
       let seconds = 0;
@@ -1162,6 +1246,16 @@
     
     function updateDailyUI() {
       const isDaily = gameMode === "daily";
+      statusEl.classList.toggle("result-win", gameOver && lives > 0);
+            statusEl.classList.toggle("result-loss", gameOver && lives === 0);      
+      forecastResult.classList.toggle("result-win", gameOver && forecast === lives);
+      forecastResult.classList.toggle("result-loss", gameOver && forecast !== lives);
+      
+      document.getElementById("shareScoreBtn").hidden =
+        !isDaily ||
+        !gameOver ||
+        dailyBusy ||
+        (dailyUserId && !dailyResultSaved);
     
       dailyBtn.classList.toggle("active", isDaily);
       endlessBtn.classList.toggle("active", !isDaily);
@@ -1198,6 +1292,7 @@
     }
 
     function showServerResult(row, keepBoard = false) {
+      dailyResultSaved = true;
       dailyBlocked = !keepBoard;
       started = true;
       gameOver = true;
@@ -1365,6 +1460,8 @@
       dailyUserId = null;
       dailyBusy = false;
       dailyBlocked = false;
+      dailyResultSaved = false;
+      document.getElementById("shareScoreBtn").textContent = "Share";
             
       forecastSelect.value = "1";  
       date = getPacificDate();
@@ -1404,6 +1501,7 @@
         handleTileReveal(dailyStartTile);
       });
     document.getElementById("newGameBtn").addEventListener("click", newGame);
+    document.getElementById("shareScoreBtn").addEventListener("click", shareDailyScore);
     markBtn.addEventListener("click", () => {
       if (gameOver) return;
 
