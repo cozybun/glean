@@ -420,19 +420,20 @@
         if (sessionError) throw sessionError;
 
         if (!sessionData.session) {
-          el("status").textContent =
-            "🔮 Save your first Finance or Temps forecast to unlock Predict the Past!";
-
+          el("status").textContent = "Make your first forecast to unlock Predict the Past! 🔮";
           el("homeLink").hidden = false;
           return;
         }
 
-        const { data, error } =
-          await client.rpc("get_daily_ptp");
-
+        const { data, error } = await client.rpc("get_daily_ptp");
         if (error) throw error;
-
         game = data;
+
+        if (game.status === "profile_required") {
+          el("status").textContent = "Make your first forecast to unlock Predict the Past! 🔮";
+          el("homeLink").hidden = false;
+          return;
+        }
 
         if (game.status === "coming_soon") {
           el("status").textContent =
