@@ -707,12 +707,14 @@
     });
 
     const shareText = [
-      `Daily Set 🃏 | ${shareDate}`,
-      `Sets found: ${result.sets} ✅`,
-      `Completion time: ${formattedTime} ⏳`,
-      `Mistakes: ${result.mistakes} ❌`,
+      `Daily Set 🎴 | ${shareDate}`,
+      "",
+      `🔍 Sets found: ${result.sets}`,
+      `⏳ Time: ${formattedTime.padStart(5, "0")}`,
+      `Mistakes: ${result.mistakes}`,
       ...(forecastText ? [forecastText] : []),
-      "gleangame.com"
+      "",
+      "gleangame.com/set"
     ].join("\n");
 
     shareButton.addEventListener("click", async () => {
@@ -721,7 +723,7 @@
         shareButton.textContent = "Copied! ✅";
 
         setTimeout(() => {
-          shareButton.textContent = "Share Results";
+          shareButton.textContent = "Share";
         }, 2000);
       } catch (error) {
         window.prompt("Copy Daily Set results:", shareText);
