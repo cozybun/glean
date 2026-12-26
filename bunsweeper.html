@@ -196,13 +196,34 @@
       margin: 1rem auto;
     }
     
+    #dailyPanel label { font-weight: 600; }
+    
     #forecastSelect {
-      padding: 0.5rem;
+      padding: 0.6rem;
       border: 1px solid var(--brand-purple);
       border-radius: 8px;
       background: white;
       font-size: 1rem;
-      color: #374151;
+    }
+    
+    #dailyStartBtn {
+      display: block;
+      margin: 1rem auto;
+      padding: 0.75rem 1.4rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--brand-green);
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    
+    #dailyStartBtn:hover { background: var(--dark-green); }
+    
+    #dailyStartBtn:disabled {
+      opacity: 0.5;
+      cursor: wait;
     }
     
     #forecastResult { font-weight: bold; }
@@ -226,10 +247,13 @@
     #closeHelpBtn { margin-top: 1rem; }
 
     .music-wrap {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
       display: flex;
       justify-content: flex-end;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.5rem;
     }
     
     #musicToggle, #setSoundToggle {
@@ -272,7 +296,7 @@
   <div class="music-wrap">
   <button id="musicToggle" type="button"
           aria-label="Change music volume"> 🔇 </button>
-  <span id="musicStatus"> 0 </span>
+  <span id="musicStatus" hidden></span>
   <button id="setSoundToggle" type="button"
     aria-label="Toggle sound effects"
     aria-pressed="true"> 🔔 </button>
@@ -302,10 +326,14 @@
       <option value=""> No forecast </option>
       <option value="3"> ❤️❤️❤️ Perfect clear </option>
       <option value="2"> ❤️❤️🖤 2 lives left </option>
-      <option value="1"> ❤️🖤🖤 1 life left </option>
+      <option value="1" selected> ❤️🖤🖤 1 life left </option>
       <option value="0"> 🖤🖤🖤 Failure </option>
     </select>
   
+    <button id="dailyStartBtn" type="button" hidden>
+      Start Daily Garden
+    </button>
+    
     <p id="forecastResult" hidden></p>
   </div>
 
@@ -1146,15 +1174,20 @@
       markBtn.disabled = gameOver || dailyBusy || dailyBlocked || (isDaily && !started);
       dailyBtn.disabled = dailyBusy;
       endlessBtn.disabled = dailyBusy;      
-      board.parentElement.hidden = isDaily && dailyBlocked;
+      const awaitingStart = isDaily && !started && !dailyBlocked;
+      const startBtn = document.getElementById("dailyStartBtn");
+      
+      startBtn.hidden = !awaitingStart;
+      startBtn.disabled = dailyBusy;
+      board.parentElement.hidden = isDaily && (dailyBlocked || !started);
+      
+      document.querySelector(".game-stats").hidden = awaitingStart;      
+      markBtn.hidden = awaitingStart;
+      forecastSelect.hidden = isDaily && started;
+      dailyPanel.querySelector("label").hidden = isDaily && started;
     
-      if (isDaily) {
-        document.getElementById("dailyDate").textContent =
-          `Daily Garden • ${date}`;
-      }
-    
-      forecastResult.hidden =
-        !isDaily || !gameOver || forecast === null;
+      if (isDaily) { document.getElementById("dailyDate").textContent = `Daily Garden • ${date}`; }    
+      forecastResult.hidden = !isDaily || !gameOver || forecast === null;
     
       if (isDaily && gameOver && forecast !== null) {
         forecastResult.textContent = forecast === lives
@@ -1333,7 +1366,7 @@
       dailyBusy = false;
       dailyBlocked = false;
             
-      forecastSelect.value = "";      
+      forecastSelect.value = "1";  
       date = getPacificDate();
       
       dailyStartTile = gameMode === "daily"
@@ -1341,7 +1374,7 @@
         : null;
 
       statusEl.textContent = gameMode === "daily"
-        ? "Make your forecast, then click the bun tile! 🐰"
+        ? "Make your forecast before starting! 🔮"
         : "Choose a tile to begin!";      
       buildBoard();
       
@@ -1367,6 +1400,14 @@
       }
     }
 
+    document.getElementById("dailyStartBtn")
+      .addEventListener("click", () => {
+        if (gameMode !== "daily" || started ||
+            dailyBusy || dailyBlocked) return;
+    
+        playSetSound("pop");
+        handleTileReveal(dailyStartTile);
+      });
     document.getElementById("newGameBtn").addEventListener("click", newGame);
     markBtn.addEventListener("click", () => {
       if (gameOver) return;
