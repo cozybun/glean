@@ -239,11 +239,22 @@
     #forecastResult.result-loss { color: var(--brand-red); }
     
     #shareScoreBtn {
-      background: var(--brand-blue);
-      margin: 0 auto 1rem;
+      display: block;
+      margin: 1.5rem auto;
+      padding: 0.75rem 1.4rem;
+      background: var(--brand-green);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
     }
     
-    #shareScoreBtn:hover { background: var(--dark-blue) }
+    #shareScoreBtn:hover {
+      background: var(--dark-green);
+    }
     
     .tile.start-tile {
       background: #fde68a;
@@ -1180,10 +1191,10 @@
     
       const displayDate = new Date(
         date + "T12:00:00"
-      ).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric"
+      ).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
       });
     
       const seconds = Math.max(
@@ -1196,18 +1207,17 @@
         ":" +
         String(seconds % 60).padStart(2, "0");
     
-      const reward = dailyUserId && dailyResultSaved && won
-        ? 1 + Number(forecast === lives)
-        : 0;
-    
+      const forecastText = forecast === null
+        ? ""
+        : `Forecast: ${forecast} ${forecast === lives ? "✅" : "❌"}`;
+      
       const shareText = [
-        "🐰 Bunsweeper ⚡",
-        displayDate,
+        `Bunsweeper ⚡ |  ${displayDate}`,
         "",
         `${hearts} ${won ? "Cleared!" : "Failed!"}`,
-        `🌱 ${safeRevealed}/${SAFE_TILES}`,
-        `⏳ ${time}`,
-        `🪙 +${reward}`,
+        `⏳ Time: ${time}`,
+        `🌱 Tiles: ${safeRevealed}/${SAFE_TILES}`,
+        ...(forecastText ? [forecastText] : []),
         "",
         "gleangame.com/bunsweeper"
       ].join("\n");
