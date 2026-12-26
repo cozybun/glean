@@ -1889,17 +1889,14 @@
     }
 
     async function resolveAuthUserId() {
-      const { data: sessionData, error: sessionError } = await client.auth.getSession();
-      if (sessionError) throw new Error(`Session check failed: ${sessionError.message}`);
-
-      if (sessionData?.session?.user?.id) return sessionData.session.user.id;
-
-      const { data: anonData, error: anonError } = await client.auth.signInAnonymously();
-      if (anonError) throw new Error(`Anonymous sign-in failed: ${anonError.message}`);
-
-      const anonUser = anonData?.user ?? anonData?.session?.user;
-      if (!anonUser?.id) throw new Error("Could not determine authenticated user after anonymous sign-in");
-      return anonUser.id;
+      const { data: sessionData, error: sessionError } =
+        await client.auth.getSession();
+    
+      if (sessionError) {
+        throw new Error(`Session check failed: ${sessionError.message}`);
+      }
+    
+      return sessionData?.session?.user?.id || null;
     }
 
     async function loadMinigamesHistory(userId) {
@@ -2014,6 +2011,16 @@
         td.textContent = "Could not authenticate user.";
         tr.appendChild(td);
         tbody.appendChild(tr);
+        return;
+      }
+
+      if (!userId) {
+        state.rows = [];
+        state.questionAnswers = [];
+        state.questionActuals = [];
+        
+        applyFilters();
+        setStatus("Make your first forecast to start building history! 🔮");
         return;
       }
 
