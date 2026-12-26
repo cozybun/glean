@@ -1673,11 +1673,9 @@
     function renderMinigameRows(pageRows) {
       pageRows.forEach(row => {
         const tr = document.createElement("tr");
-    
         const minutes = Math.floor(row.seconds / 60);
         const seconds = row.seconds % 60;
-    
-        const time = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        const time = row.seconds == null ? "—" : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
     
         const values = [
           formatDisplayDate(row, false),
@@ -1905,24 +1903,30 @@
     }
 
     async function loadMinigamesHistory(userId) {
-      const [setResult, gardenResult] = await Promise.all([
+      const [bunsweeperResult, setResult, ptpResult] = await Promise.all([
+      client.from("daily_bunsweeper")
+          .select("date,forecast,lives_remaining,tiles_revealed,seconds")
+          .eq("user_id", userId)
+          .not("lives_remaining", "is", null)
+          .order("date", { ascending: false }),
+        
         client.from("daily_set")
           .select("date,forecast,mistakes,seconds,reward_granted")
           .eq("user_id", userId)
           .not("completed_at", "is", null)
           .order("date", { ascending: false }),
-    
-        client.from("daily_bunsweeper")
-          .select("date,forecast,lives_remaining,tiles_revealed,seconds")
+
+        client.from("daily_ptp")
+          .select("date,score,reward_granted")
           .eq("user_id", userId)
-          .not("lives_remaining", "is", null)
+          .not("completed_at", "is", null)
           .order("date", { ascending: false })
       ]);
     
       if (state.mode !== "minigames") return;
     
-      if (setResult.error || gardenResult.error) {
-        const error = setResult.error || gardenResult.error;
+      if (setResult.error || bunsweeperResult.error || ptpResult.error) {
+        const error = setResult.error || bunsweeperResult.error || ptpResult.error;
         state.rows = [];
         applyFilters();
         setStatus(`Failed to load minigames: ${error.message}`, "error");
@@ -1956,13 +1960,13 @@
         };
       });
     
-      const gardenRows = (gardenResult.data || []).map(row => {
+      const bunsweeperRows = (bunsweeperResult.data || []).map(row => {
         const won = row.lives_remaining > 0;
         const correct = row.forecast != null
           && row.forecast === row.lives_remaining;
     
         return {
-          id: `garden-${row.date}`,
+          id: `bunsweeper-${row.date}`,
           date: row.date,
           city_name: "Bunsweeper ⚡",
           forecastText: row.forecast == null
@@ -1976,7 +1980,17 @@
         };
       });
     
-      state.rows = [...setRows, ...gardenRows];
+      const ptpRows = (ptpResult.data || []).map(row => ({
+        id: `ptp-${row.date}`,
+        date: row.date,
+        city_name: "Predict the Past ⏮️",
+        forecastText: "—",
+        actualText: `${row.score}/5`,
+        seconds: null,
+        coins: row.reward_granted ? 1 : 0
+      }));
+      
+      state.rows = [...setRows, ...bunsweeperRows, ...ptpRows];
       state.page = 1;
       state.sortBy = "date";
       state.sortDir = "desc";
