@@ -94,7 +94,7 @@
     { title: "Dream Damage Deluxe", src: "audio/8 Dream Damage Deluxe.wav" },
   ]
 
-  const isMinigame = /(?:^|\/)(set|bunsweeper)(?:\.html)?\/?$/i.test(
+  const isMinigame = /(?:^|\/)(set|bunsweeper|ptp)(?:\.html)?\/?$/i.test(
     window.location.pathname
   );
   
