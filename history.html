@@ -1902,19 +1902,19 @@
     async function loadMinigamesHistory(userId) {
       const [bunsweeperResult, setResult, ptpResult] = await Promise.all([
       client.from("daily_bunsweeper")
-          .select("date,forecast,lives_remaining,tiles_revealed,seconds")
+          .select("date, forecast, lives_remaining, tiles_revealed, seconds")
           .eq("user_id", userId)
           .not("lives_remaining", "is", null)
           .order("date", { ascending: false }),
         
         client.from("daily_set")
-          .select("date,forecast,mistakes,seconds,reward_granted")
+          .select("date, forecast, mistakes, seconds, reward_granted")
           .eq("user_id", userId)
           .not("completed_at", "is", null)
           .order("date", { ascending: false }),
 
         client.from("daily_ptp")
-          .select("date,score,reward_granted")
+          .select("date, score, reward_granted, forecast, bonus_granted, same_count")
           .eq("user_id", userId)
           .not("completed_at", "is", null)
           .order("date", { ascending: false })
@@ -1981,10 +1981,14 @@
         id: `ptp-${row.date}`,
         date: row.date,
         city_name: "Predict the Past ⏮️",
-        forecastText: "—",
+        forecastText: row.forecast == null
+          ? "—"
+          : `${row.forecast} Same ${row.forecast === row.same_count ? "✅" : "❌"}`,
         actualText: `${row.score}/5`,
         seconds: null,
-        coins: row.reward_granted ? 1 : 0
+        coins: row.reward_granted
+          ? 1 + Number(row.forecast_bonus_granted)
+          : 0
       }));
       
       state.rows = [...setRows, ...bunsweeperRows, ...ptpRows];
