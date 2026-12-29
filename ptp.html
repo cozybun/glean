@@ -9,12 +9,12 @@
   <style>
     :root {
       --bg: #faf7ff;
-      --brand-purple: #DA70D6;
-      --dark-purple: #9370DB;
-      --brand-green: #3E9B0A;
-      --dark-green: #228B22;
       --brand-blue: #6495ED;
       --dark-blue: #4169E1;
+      --brand-green: #3E9B0A;
+      --dark-green: #228B22;
+      --brand-purple: #DA70D6;
+      --dark-purple: #9370DB;
       --brand-red: #D70040;
     }
 
@@ -35,19 +35,19 @@
     }
 
     h1 {
-      color: var(--dark-purple);
+      color: var(--dark-blue);
       margin: 1.5rem 0;
     }
 
     #dailyDate {
-      color: var(--dark-purple);
+      color: var(--dark-blue);
       margin-bottom: 1.5rem;
     }
 
     #ptpApp button {
       border: none;
       border-radius: 9px;
-      background: var(--dark-purple);
+      background: var(--dark-blue);
       color: white;
       padding: 0.85rem 1rem;
       font-size: 1rem;
@@ -102,7 +102,7 @@
     }
 
     #questionNumber {
-      color: var(--dark-purple);
+      color: var(--dark-blue);
       font-weight: bold;
     }
 
@@ -157,7 +157,7 @@
     }
 
     #finalScore {
-      color: var(--dark-purple);
+      color: var(--dark-blue);
       font-size: 1.6rem;
       font-weight: bold;
     }
@@ -168,7 +168,7 @@
     }
 
     #status {
-      color: var(--dark-purple);
+      color: var(--dark-blue);
       font-weight: bold;
       line-height: 1.6;
     }
@@ -199,6 +199,38 @@
       margin: 0.75rem 0;
     }
 
+    #ptpApp #helpBtn {
+      background: var(--brand-purple);
+    }
+    
+    #ptpApp #helpBtn:hover {
+      background: var(--dark-purple);
+    }
+    
+    #instructions {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      width: calc(100% - 2rem);
+      max-width: 600px;
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      margin: 0;
+      padding: 1.5rem;
+      background: white;
+      border: 2px solid var(--dark-blue);
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+      line-height: 1.6;
+      color: #374151;
+      font-size: 1.1rem;
+    }
+    
+    #instructions p { margin: 0.65rem 0; }
+    #ptpApp #closeHelpBtn { margin-top: 1rem; }
+    #ptpApp #closeHelpBtn:hover { background: #805cc8; }
     [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
@@ -217,11 +249,28 @@
 
     <div class="music-controls">
       <audio id="bgMusic" preload="none"></audio>
-      <button id="musicToggle" type="button">🔇</button>
+      <button id="musicToggle" type="button"> 🔇 </button>
     </div>
 
     <h1> Predict the Past ⏮️ </h1>
     <p id="dailyDate"></p>
+    <button id="helpBtn" type="button"
+        aria-expanded="false" aria-controls="instructions">
+      How to Play
+    </button>
+    
+    <div id="instructions" hidden>
+      <p> Answer 5 questions about historical weather each day. </p>
+      <p> Choose Higher, Lower, or Same. </p>
+      <p> Forecast how many correct answers will be Same. </p>
+      <p> Earn 1 🪙 for a perfect score of 5/5. </p>
+      <p> Earn an extra 1 🪙 if you also get your forecast right! </p>
+      <p> Please don't cheat with AI or search engines. </p>
+    
+      <button id="closeHelpBtn" type="button">
+        Understood! ✅
+      </button>
+    </div>
 
     <p id="status" aria-live="polite">
       Loading today's questions...
@@ -566,8 +615,29 @@
       }
     });
 
-    el("retryBtn").addEventListener("click", loadGame);
+    const helpBtn = el("helpBtn");
+    const instructions = el("instructions");
+    
+    function setHelpOpen(open) {
+      instructions.hidden = !open;
+      helpBtn.setAttribute("aria-expanded", String(open));
+    }
+    
+    helpBtn.addEventListener("click", () => {
+      setHelpOpen(instructions.hidden);
+    });
+    
+    el("closeHelpBtn").addEventListener("click", () => {
+      setHelpOpen(false);
+    });
+    
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !instructions.hidden) {
+        setHelpOpen(false);
+      }
+    });
 
+    el("retryBtn").addEventListener("click", loadGame);
     loadGame();
   </script>
 
