@@ -173,6 +173,32 @@
       line-height: 1.6;
     }
 
+    #forecastPanel {
+      margin: 1.5rem auto;
+      line-height: 1.6;
+    }
+    
+    #forecastPanel label {
+      font-weight: bold;
+      color: var(--dark-blue);
+    }
+    
+    #sameForecast {
+      margin-left: 0.5rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #d9b7f5;
+      border-radius: 8px;
+      background: white;
+      color: var(--dark-blue);
+      font-size: 1rem;
+      font-weight: bold;
+    }
+    
+    #forecastFeedback {
+      font-weight: bold;
+      margin: 0.75rem 0;
+    }
+
     [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
@@ -201,13 +227,29 @@
       Loading today's questions...
     </p>
 
-    <a id="homeLink" href="/home" hidden> Return to Home 🏠 </a>
+    <a id="homeLink" href="/home" hidden> Go to Home </a>
     <button id="retryBtn" hidden> Try Again </button>
-
     <section id="gamePanel" hidden>
 
-      <div id="progress" aria-label="Daily progress"></div>
+    <div id="forecastPanel">
+      <label for="sameForecast">
+        🔮 Forecast how many answers are Same: 🔮
+      </label>
+    
+      <select id="sameForecast">
+        <option value=""> Skip </option>
+        <option value="0"> 0 </option>
+        <option value="1" selected> 1 </option>
+        <option value="2"> 2 </option>
+        <option value="3"> 3 </option>
+        <option value="4"> 4 </option>
+        <option value="5"> 5 </option>
+      </select>
+    
+      <p id="forecastFeedback" hidden></p>
+    </div>
 
+      <div id="progress" aria-label="Daily progress"></div>
       <div class="question-card">
 
         <div id="questionNumber"></div>
@@ -275,6 +317,22 @@
 
       el("gamePanel").hidden = false;
       el("dailyDate").textContent = formatDate(game.date);
+      const forecastSelect = el("sameForecast");
+      
+      forecastSelect.disabled = busy || game.forecast_locked;
+      if (game.forecast_locked) { forecastSelect.value = game.forecast ?? ""; }
+      el("forecastFeedback").hidden = !game.completed || game.forecast == null;
+      
+      if (game.completed && game.forecast != null) {
+        const correctForecast = game.forecast === game.same_count;
+      
+        el("forecastFeedback").textContent =
+          `Forecast: ${game.forecast} ${correctForecast ? "✅" : "❌"} | Actual: ${game.same_count}`;
+      
+        el("forecastFeedback").style.color = correctForecast
+          ? "var(--brand-green)"
+          : "var(--brand-red)";
+      }
 
       // Progress squares
       el("progress").replaceChildren();
@@ -331,8 +389,15 @@
           ? "var(--brand-green)"
           : "var(--brand-red)";
 
-        el("temperatures").textContent =
-          `First: ${q.value_a_f}°F | Second: ${q.value_b_f}°F`;
+        const labelA = q.question_type === "same_city"
+          ? formatDate(q.date_a)
+          : q.city_a;
+        
+        const labelB = q.question_type === "same_city"
+          ? formatDate(q.date_b)
+          : q.city_b;
+        
+        el("temperatures").textContent = `${labelA}: ${q.value_a_f}°F | ${labelB}: ${q.value_b_f}°F`;
       }
 
       el("nextBtn").hidden = !answered || game.completed;
@@ -344,7 +409,9 @@
 
         el("rewardText").textContent =
           game.reward_granted
-            ? "Perfect score! 1 🪙 earned!"
+            ? game.forecast_bonus_granted
+              ? "Perfect score + correct forecast! Earned 2 🪙"
+              : "Perfect score! Earned 1 🪙 "
             : game.score === 5
               ? "Perfect score! 🎉"
               : "Come back tomorrow for 5 new questions! 🐰";
@@ -425,7 +492,10 @@
           await client.rpc("submit_daily_ptp_answer", {
             p_date: game.date,
             p_question_id: q.question_id,
-            p_answer: answer
+            p_answer: answer,
+            p_forecast: el("sameForecast").value === ""
+              ? null
+              : Number(el("sameForecast").value)
           });
     
         if (error) throw error;
@@ -475,6 +545,9 @@
         "",
         squares,
         `Score: ${game.score}/5`,
+        ...(game.forecast != null
+          ? [`Forecast: ${game.forecast} ${game.forecast === game.same_count ? "✅" : "❌"}`]
+          : []),
         "",
         "gleangame.com/ptp"
       ].join("\n");
