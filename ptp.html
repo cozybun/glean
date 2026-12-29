@@ -61,15 +61,27 @@
     }
 
     .music-controls {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
       display: flex;
       justify-content: flex-end;
+      align-items: center;
+      gap: 0.5rem;
     }
-
-    #ptpApp #musicToggle {
-      background: white;
-      border: 1px solid #d9b7f5;
+    
+    #ptpApp #musicToggle, #ptpApp #setSoundToggle {
+      width: 1.8rem;
+      height: 1.8rem;
+      border: 1px solid #888;
       border-radius: 10px;
-      padding: 0.5rem;
+      background: #fff;
+      padding: 0;
+      font-size: 1rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     #progress {
@@ -184,14 +196,11 @@
     }
     
     #sameForecast {
-      margin-left: 0.5rem;
-      padding: 0.5rem 0.75rem;
-      border: 1px solid #d9b7f5;
+      padding: 0.6rem;
+      border: 1px solid var(--brand-blue);
       border-radius: 8px;
       background: white;
-      color: var(--dark-blue);
       font-size: 1rem;
-      font-weight: bold;
     }
     
     #forecastFeedback {
@@ -201,11 +210,11 @@
 
     #ptpApp #helpBtn {
       background: var(--brand-purple);
+      border-radius: 8px;
+      padding: 0.7rem 1rem;
     }
     
-    #ptpApp #helpBtn:hover {
-      background: var(--dark-purple);
-    }
+    #ptpApp #helpBtn:hover { background: var(--dark-purple); }
     
     #instructions {
       position: fixed;
@@ -247,17 +256,20 @@
 <body>
   <main id="ptpApp">
 
-    <div class="music-controls">
-      <audio id="bgMusic" preload="none"></audio>
-      <button id="musicToggle" type="button"> 🔇 </button>
-    </div>
+  <div class="music-controls">
+    <audio id="bgMusic" preload="none"></audio>
+    <span id="musicStatus" hidden></span>
+  
+    <button id="musicToggle" type="button"
+      aria-label="Change music volume"> 🔇 </button>
+  
+    <button id="setSoundToggle" type="button"
+      aria-label="Toggle sound effects"
+      aria-pressed="true"> 🔔 </button>
+  </div>
 
     <h1> Predict the Past ⏮️ </h1>
     <p id="dailyDate"></p>
-    <button id="helpBtn" type="button"
-        aria-expanded="false" aria-controls="instructions">
-      How to Play
-    </button>
     
     <div id="instructions" hidden>
       <p> Answer 5 questions about historical weather each day. </p>
@@ -282,11 +294,11 @@
 
     <div id="forecastPanel">
       <label for="sameForecast">
-        🔮 Forecast how many answers are Same: 🔮
+        🔮 Forecast how many answers are Same:
       </label>
     
       <select id="sameForecast">
-        <option value=""> Skip </option>
+        <option value=""> No forecast </option>
         <option value="0"> 0 </option>
         <option value="1" selected> 1 </option>
         <option value="2"> 2 </option>
@@ -297,7 +309,10 @@
     
       <p id="forecastFeedback" hidden></p>
     </div>
-
+      <button id="helpBtn" type="button"
+          aria-expanded="false" aria-controls="instructions">
+        How to Play
+      </button>
       <div id="progress" aria-label="Daily progress"></div>
       <div class="question-card">
 
@@ -350,6 +365,97 @@
     let game = null;
     let activeIndex = 0;
     let busy = false;
+    let setAudioContext = null;
+    let setSoundsEnabled = true;
+    
+    try {
+      setSoundsEnabled =
+        localStorage.getItem("glean_set_sounds") !== "off";
+    } catch {}
+    
+    const setSoundToggle = el("setSoundToggle");
+    
+    function updateSetSoundToggle() {
+      setSoundToggle.textContent = setSoundsEnabled ? "🔔" : "🔕";
+      setSoundToggle.setAttribute(
+        "aria-pressed", String(setSoundsEnabled)
+      );
+    }
+    
+    updateSetSoundToggle();
+    
+    setSoundToggle.addEventListener("click", () => {
+      setSoundsEnabled = !setSoundsEnabled;
+    
+      try {
+        localStorage.setItem(
+          "glean_set_sounds",
+          setSoundsEnabled ? "on" : "off"
+        );
+      } catch {}
+    
+      updateSetSoundToggle();    
+      if (setSoundsEnabled) playSetSound("pop");
+    });
+    
+    async function playSetSound(type) {
+      if (!setSoundsEnabled) return;
+    
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        if (!setAudioContext) { setAudioContext = new AudioContext(); }
+    
+        const ctx = setAudioContext;    
+        if (ctx.state !== "running") { await ctx.resume(); }
+        if (!setSoundsEnabled) return;    
+        const now = ctx.currentTime + 0.01;
+    
+        function tone(freq, start, duration, volume, endFreq = freq) {
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+    
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(freq, start);
+          oscillator.frequency.exponentialRampToValueAtTime(
+            endFreq, start + duration
+          );
+    
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(
+            volume, start + 0.008
+          );
+          gain.gain.exponentialRampToValueAtTime(
+            0.001, start + duration
+          );
+    
+          oscillator.connect(gain);
+          gain.connect(ctx.destination);    
+          oscillator.start(start);
+          oscillator.stop(start + duration);
+        }
+    
+        function bell(freq, start, duration, volume) {
+          tone(freq, start, duration, volume);
+          tone(freq * 2, start, duration * 0.65, volume * 0.15);
+        }
+    
+        if (type === "pop") { tone(520, now, 0.08, 0.07, 280); }
+    
+        if (type === "set") {
+          bell(659.25, now, 0.20, 0.10);
+          bell(880, now + 0.10, 0.28, 0.12);
+        }
+    
+        if (type === "win") {
+          bell(523.25, now, 0.30, 0.10);
+          bell(659.25, now + 0.14, 0.35, 0.11);
+          bell(1046.50, now + 0.28, 0.50, 0.13);
+        }
+      } catch (error) {
+        console.warn("Set sound unavailable:", error);
+      }
+    }
 
     function formatDate(date) {
       return new Date(date + "T12:00:00Z")
@@ -527,11 +633,10 @@
 
     async function submitAnswer(answer) {
       if (busy || !game || game.completed) return;
-    
-      const q = game.questions[activeIndex];
-    
+      const q = game.questions[activeIndex];    
       if (q.selected_answer !== null) return;
-    
+      
+      playSetSound("pop");      
       busy = true;
       el("status").textContent = "";
       render();
@@ -547,10 +652,15 @@
               : Number(el("sameForecast").value)
           });
     
-        if (error) throw error;
-    
-        game = data;
-    
+        if (error) throw error;    
+        game = data;        
+        const answeredQuestion = game.questions.find(question => question.question_id === q.question_id);
+        
+        if (game.completed && game.score === 5) {
+          playSetSound("win");
+        } else if (answeredQuestion?.correct) {
+          playSetSound("set");
+        }        
         if (game.completed) activeIndex = 4;
     
       } catch (error) {
@@ -575,8 +685,9 @@
       const nextIndex = game.questions.findIndex(
         q => q.selected_answer === null
       );
-
+      
       if (nextIndex !== -1) {
+        playSetSound("pop");
         activeIndex = nextIndex;
         render();
       }
