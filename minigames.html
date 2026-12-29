@@ -7,10 +7,12 @@
 
   <style>
     :root {
-      --brand-purple: #DA70D6;
-      --dark-purple: #9370DB;
+      --brand-blue: #6495ED;
+      --dark-blue: #4169E1;
       --brand-green: #3E9B0A;
       --dark-green: #228B22;
+      --brand-purple: #DA70D6;
+      --dark-purple: #9370DB;
     }
 
     * { box-sizing: border-box; }
@@ -78,6 +80,9 @@
     .sweep-btn { background: var(--brand-green); }
     .sweep-btn:hover { background: var(--dark-green); }
 
+    .ptp-btn { background: var(--brand-blue); }
+    .ptp-btn:hover { background: var(--dark-blue); }
+
     .game-card:first-child {
       grid-column: 1 / -1;
       width: calc((100% - 1.5rem) / 2);
@@ -119,7 +124,7 @@
       <div class="game-icon"> ⏮️ </div>
       <h2> Predict the Past </h2>
       <p> Back in time <br> to predict the past </p>
-      <a class="play-btn set-btn" href="/ptp"> Play </a>
+      <a class="play-btn ptp-btn" href="/ptp"> Play </a>
     </section>
   
   </main>
