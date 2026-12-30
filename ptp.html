@@ -41,7 +41,10 @@
 
     #dailyDate {
       color: var(--dark-blue);
-      margin-bottom: 1.5rem;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 1.5rem 0;
     }
 
     #ptpApp button {
@@ -82,6 +85,18 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+    }
+
+    #ptpApp #musicToggle:hover,
+    #ptpApp #setSoundToggle:hover {
+      transform: translateY(-1px);
+      background: #f8fafc;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
+    }
+    
+    #ptpApp #musicToggle:active,
+    #ptpApp #setSoundToggle:active {
+      transform: scale(0.96);
     }
 
     #progress {
@@ -129,6 +144,9 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 0.6rem;
     }
+
+    #ptpApp .answer-btn { background: var(--brand-blue); }    
+    #ptpApp .answer-btn:hover:not(:disabled) { background: var(--dark-blue); }
 
     #ptpApp .answer-btn.correct {
       background: var(--brand-green);
@@ -564,7 +582,7 @@
 
         el("rewardText").textContent =
           game.reward_granted
-            ? game.forecast_bonus_granted
+            ? game.bonus_granted
               ? "Perfect score + correct forecast! Earned 2 🪙"
               : "Perfect score! Earned 1 🪙 "
             : game.score === 5
