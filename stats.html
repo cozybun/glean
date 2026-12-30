@@ -19,6 +19,15 @@
       --brand-red: #D70040;
       --dark-red: #B22222;
 
+      --bg: #faf7ff;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #e9deff;
+      --accent: var(--brand-purple);
+      --shadow: 0 4px 15px rgba(0,0,0,0.06);
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
@@ -227,6 +236,35 @@
       border-color: #fecaca;
     }
 
+    .stats-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    
+    .stats-tabs button {
+      background: #eee7fa;
+      color: var(--dark-purple);
+      font-size: 1.1rem;
+    }
+    
+    .stats-tabs button.active {
+      background: var(--brand-purple);
+      color: white;
+    }
+    
+    .game-heading {
+      color: var(--dark-purple);
+      text-align: center;
+      margin: 1.75rem 0 0.75rem;
+    }
+    
+    #minigameStatus {
+      text-align: center;
+      color: var(--muted);
+    }
+
     @media (max-width: 640px) {
       .title { font-size: 1.4rem; }
       .grid { grid-template-columns: 1fr; }
@@ -266,43 +304,64 @@
 
     <section class="card">
       <div id="status" class="loading"> Loading my personal stats… </div>
-
       <div id="statsPanel" style="display:none;">
-        <div id="auraLine" class="status"></div>
 
+      <div class="stats-tabs">
+        <button id="forecastTab" class="active" type="button">
+          🔮 Forecasting
+        </button>
+        <button id="minigamesTab" type="button">
+          🎮 Minigames
+        </button>
+      </div>
+    
+      <div id="forecastStats">
+        <div id="auraLine" class="status"></div>
+    
         <div class="grid">
           <article class="stat">
             <div class="label"> 🪙 Current Coins </div>
             <p class="value" id="coins">—</p>
           </article>
-
+    
           <article class="stat">
             <div class="label"> 🪙 Total Coins </div>
             <p class="value" id="totalCoins">—</p>
           </article>
-
+    
           <article class="stat">
             <div class="label"> 💗 Aura </div>
             <p class="value aura" id="aura">—</p>
           </article>
-
+    
           <article class="stat">
             <div class="label"> 🌟 Current Streak </div>
             <p class="value" id="currentStreak">—</p>
           </article>
-
-          <article class="stat">
-            <div class="label"> ⏳ Set Time PB </div>
-            <p class="value" id="setPB">—</p>
-          </article>
-
-          <article class="stat">
-            <div class="label"> 😅 Set Mistakes PB </div>
-            <p class="value" id="setMistakesPB">—</p>
-          </article>
         </div>
-
+    
         <p class="meta" id="lastForecast"> Last forecast: — </p>
+      </div>
+    
+      <div id="minigameStats" hidden>
+    
+        <article class="stat">
+          <div class="label"> 🪙 Minigame Coins Earned </div>
+          <p class="value" id="minigameCoins">—</p>
+        </article>
+    
+        <p id="minigameStatus"></p>
+    
+        <h2 class="game-heading"> Pet Set 🎴 </h2>
+        <div class="grid" id="setStats"></div>
+    
+        <h2 class="game-heading"> Bunsweeper ⚡ </h2>
+        <div class="grid" id="bunsweeperStats"></div>
+    
+        <h2 class="game-heading"> Predict the Past ⏮️ </h2>
+        <div class="grid" id="ptpStats"></div>
+    
+      </div>
 
         <div class="btn-row">
           <button id="homeBtn" class="cozy" type="button"> Go to Home </button>
@@ -392,6 +451,169 @@
       return data?.date || null;
     }
 
+    function showStatsTab(minigames) {
+      document.getElementById("forecastStats").hidden = minigames;
+      document.getElementById("minigameStats").hidden = !minigames;
+    
+      document.getElementById("forecastTab").classList.toggle("active", !minigames);
+      document.getElementById("minigamesTab").classList.toggle("active", minigames);
+    }
+    
+    document.getElementById("forecastTab").addEventListener("click", () => showStatsTab(false));
+    document.getElementById("minigamesTab").addEventListener("click", () => showStatsTab(true));
+    
+    function formatPB(seconds) {
+      if (seconds == null) return "—";
+    
+      return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+    }
+    
+    function percentage(correct, total) {
+      return total ? `${Math.round(correct / total * 100)}%` : "—";
+    }
+    
+    function forecastAccuracy(rows, isCorrect) {
+      const forecasted = rows.filter(row => row.forecast != null);
+    
+      return percentage(
+        forecasted.filter(isCorrect).length,
+        forecasted.length
+      );
+    }
+    
+    function renderStatCards(id, stats) {
+      const grid = document.getElementById(id);
+      grid.replaceChildren();
+    
+      for (const [label, value] of stats) {
+        const card = document.createElement("article");
+        card.className = "stat";
+
+        const descriptions = {
+          "⏳ Time PB": "Fastest recorded successful completion",
+        
+          "😅 Mistakes PB": "Fewest mistakes in a completed game",
+        
+          "🎉 Daily Wins": "Total daily games won",
+        
+          "🏆 Win Rate": "Percentage of completed daily games won",
+      
+          "🎯 Average Score": "Percentage of questions answered correctly",
+        
+          "🏆 Perfect Scores": "Daily games completed with 5/5 correct",
+                
+          "📅 Games Played": "Total daily games completed",
+        
+          "🔮 Forecast Accuracy": "Percentage of forecasts that were correct"
+        };
+        
+        card.title = descriptions[label] || "";
+    
+        const heading = document.createElement("div");
+        heading.className = "label";
+        heading.textContent = label;
+    
+        const number = document.createElement("p");
+        number.className = "value";
+        number.textContent = value;
+    
+        card.append(heading, number);
+        grid.append(card);
+      }
+    }
+    
+    async function getMinigameRows(table, userId, completedColumn) {
+      const rows = [];
+      const pageSize = 500;
+    
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase
+          .from(table)
+          .select("*")
+          .eq("user_id", userId)
+          .not(completedColumn, "is", null)
+          .order("date", { ascending: true })
+          .range(offset, offset + pageSize - 1);
+    
+        if (error) throw error;    
+        rows.push(...data);    
+        if (data.length < pageSize) break;
+      }
+    
+      return rows;
+    }
+    
+    async function loadMinigameStats(userId, userStats) {
+      const status = document.getElementById("minigameStatus");
+      status.textContent = "Loading minigame stats…";
+    
+      try {
+        const [setRows, bunsweeperRows, ptpRows] = await Promise.all([
+          getMinigameRows("daily_set", userId, "completed_at"),
+          getMinigameRows("daily_bunsweeper", userId, "lives_remaining"),
+          getMinigameRows("daily_ptp", userId, "completed_at")
+        ]);
+    
+        const totalCoins = [...setRows, ...bunsweeperRows, ...ptpRows]
+          .reduce((sum, row) =>
+            sum + Number(row.reward_granted) + Number(row.bonus_granted), 0
+          );
+    
+        document.getElementById("minigameCoins").textContent =
+          totalCoins.toLocaleString();
+    
+        // Pet Set
+        renderStatCards("setStats", [
+          ["⏳ Time PB", formatPB(userStats.set_pb)],
+          ["😅 Mistakes PB", userStats.set_mistakes_pb ?? "—"],
+          ["🎉 Daily Wins", setRows.length],
+          ["🔮 Forecast Accuracy", forecastAccuracy(setRows, row =>
+            row.forecast === 0
+              ? row.mistakes === 0
+              : [2, 4, 6].includes(row.forecast)
+                && row.mistakes >= row.forecast - 1
+                && row.mistakes <= row.forecast
+          )]
+        ]);
+    
+        // Bunsweeper
+        const wins = bunsweeperRows.filter(row => row.lives_remaining > 0);
+    
+        const bestTime = wins.length
+          ? Math.min(...wins.map(row => row.seconds))
+          : null;
+    
+        renderStatCards("bunsweeperStats", [
+          ["⏳ Time PB", formatPB(bestTime)],
+          ["🎉 Daily Wins", wins.length],
+          ["🏆 Win Rate", percentage(wins.length, bunsweeperRows.length)],
+          ["🔮 Forecast Accuracy", forecastAccuracy(bunsweeperRows, row =>
+            row.forecast === row.lives_remaining
+          )]
+        ]);
+    
+        // Predict the Past
+        const totalCorrect = ptpRows.reduce(
+          (sum, row) => sum + row.score, 0
+        );
+    
+        renderStatCards("ptpStats", [
+          ["🎯 Average Score", percentage(totalCorrect, ptpRows.length * 5)],
+          ["🏆 Perfect Scores", ptpRows.filter(row => row.score === 5).length],
+          ["📅 Games Played", ptpRows.length],
+          ["🔮 Forecast Accuracy", forecastAccuracy(ptpRows, row =>
+            row.forecast === row.same_count
+          )]
+        ]);
+    
+        status.textContent = "";
+    
+      } catch (error) {
+        console.error("Minigame stats failed:", error);
+        status.textContent = "Could not load minigame stats";
+      }
+    }
+
     async function loadStats() {
       statusEl.className = "loading";
       statusEl.textContent = "Loading your personal stats…";
@@ -431,17 +653,6 @@
         totalCoinsEl.textContent = cleanNumber(Number(data.total_coins ?? 0), 0, 2);
         coinsEl.textContent = cleanNumber(Number(data.coins ?? 0), 0, 2);
         currentStreakEl.textContent = cleanNumber(streak, 0, 0);
-        const setPB = data.set_pb;
-
-        document.getElementById("setPB").textContent =
-          setPB == null
-            ? "—"
-            : `${Math.floor(setPB / 60)}:${String(setPB % 60).padStart(2, "0")}`;
-
-        document.getElementById("setMistakesPB").textContent =
-          data.set_mistakes_pb == null
-            ? "—"
-            : cleanNumber(data.set_mistakes_pb, 0, 0);
 
         setAuraDisplay(aura);
         auraLine.textContent = friendlyAuraLine(aura);
@@ -456,6 +667,7 @@
 
         statusEl.style.display = "none";
         panel.style.display = "block";
+        loadMinigameStats(userId, data);
       } catch (err) {
         statusEl.className = "error";
         statusEl.textContent = `Could not load stats: ${err.message ?? String(err)}`;
