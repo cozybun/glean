@@ -640,14 +640,8 @@
     const message = document.getElementById("set-message");
     document.getElementById("daily-forecast-panel").hidden = true;
     
-    const correctForecast = isSetForecastCorrect(
-      result.forecast,
-      result.mistakes
-    );
-    
-    const rewardCoins = result.rewardGranted
-      ? 1 + Number(correctForecast)
-      : 0;
+    const correctForecast = isSetForecastCorrect(result.forecast, result.mistakes);
+    const rewardCoins = Number(result.rewardGranted === true) + Number(result.bonusGranted === true);
     
     message.textContent = rewardCoins > 0
       ? `Daily Set completed! 🎉 (+${rewardCoins} 🪙)`
@@ -821,7 +815,8 @@
       seconds: row.seconds,
       mistakes: row.mistakes,
       forecast: row.forecast,
-      rewardGranted: row.reward_granted === true
+      rewardGranted: row.reward_granted === true,
+      bonusGranted: row.bonus_granted === true
     };
   }
   
