@@ -313,6 +313,19 @@
       margin: 1.5rem auto;
     }
 
+    h1 { color: #1f2937; }
+    
+    #dailyDate {
+      color: #000;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin: 1.5rem 0;
+    }
+    
+    #status { color: #000; }
+    .game-stats { color: #000; }
+
     @media (max-width: 600px) {
       :root {
         --tile-size: 28px;
@@ -1300,7 +1313,15 @@
       forecastSelect.hidden = isDaily && started;
       dailyPanel.querySelector("label").hidden = isDaily && started;
     
-      if (isDaily) { document.getElementById("dailyDate").textContent = `Daily Garden • ${date}`; }    
+      if (isDaily) {
+        document.getElementById("dailyDate").textContent =
+          new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC"
+          });
+      }
       forecastResult.hidden = !isDaily || !gameOver || forecast === null;
     
       if (isDaily && gameOver && forecast !== null) {
