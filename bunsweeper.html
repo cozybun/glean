@@ -332,6 +332,20 @@
     #status { color: #000; }
     .game-stats { color: #000; }
 
+    .game-home-btn {
+      display: table;
+      margin: 1rem auto 1.5rem;
+      padding: 0.85rem 1.4rem;
+      background: var(--brand-purple);
+      color: white;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    
+    .game-home-btn:hover { background: var(--dark-purple); }
+
     @media (max-width: 600px) {
       :root {
         --tile-size: 28px;
@@ -361,6 +375,7 @@
   
   <audio id="bgMusic" preload="none"
          aria-label="Background music"></audio>
+  <a href="/home" class="game-home-btn"> Go to Home </a>
   <h1> 🐰 Bunsweeper ⚡ </h1>
   <div class="controls">
     <button class="control-btn mode-btn" id="dailyBtn">
