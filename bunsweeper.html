@@ -1324,12 +1324,8 @@
       dailyStartAt = Date.parse(row.started_at);
       dailyEndAt = dailyStartAt + row.seconds * 1000;
     
-      forecastSelect.value =
-        forecast === null ? "" : String(forecast);
-    
-      const reward = lives > 0
-        ? 1 + Number(forecast === lives)
-        : 0;
+      forecastSelect.value = forecast === null ? "" : String(forecast);
+      const reward =  Number(row.reward_granted) + Number(row.bonus_granted);
     
       statusEl.textContent = lives > 0
         ? `Daily Garden cleared! 🐰🥕 +${reward} coin${reward === 1 ? "" : "s"} earned!`
