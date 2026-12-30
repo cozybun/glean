@@ -256,9 +256,27 @@
     }
     
     #instructions p { margin: 0.65rem 0; }
-    #ptpApp #closeHelpBtn { margin-top: 1rem; }
+    
+    #ptpApp #closeHelpBtn {
+      margin-top: 1rem;
+      background: var(--brand-purple);
+    }
+    
     #ptpApp #closeHelpBtn:hover { background: var(--dark-purple); }
     [hidden] { display: none !important; }
+
+    h1 {
+      color: #1f2937;
+    }
+    
+    #dailyDate,
+    #questionNumber,
+    #questionText,
+    #temperatures,
+    #finalScore,
+    #status {
+      color: #000;
+    }
 
     @media (max-width: 480px) {
       .question-card { padding: 1rem; }
