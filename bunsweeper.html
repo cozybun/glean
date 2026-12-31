@@ -107,10 +107,12 @@
 
     #status {
       min-height: 2.5rem;
-      font-weight: bold;
+      font-weight: 400;
       color: var(--purple);
       margin: 1rem auto;
     }
+    
+    #status.result-win, #status.result-loss { font-weight: 700; }
 
     .board-wrapper {
       max-width: 100%;
@@ -337,13 +339,13 @@
     .game-home-btn {
       display: table;
       margin: 1rem auto 1.5rem;
-      padding: 0.85rem 1.4rem;
+      padding: 0.75rem 1.4rem;
       background: var(--brand-purple);
       color: white;
       border-radius: 12px;
       text-decoration: none;
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: 1rem;
+      font-weight: 800;
     }
     
     .game-home-btn:hover { background: var(--dark-purple); }
