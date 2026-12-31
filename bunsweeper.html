@@ -411,7 +411,7 @@
     </select>
   
     <button id="dailyStartBtn" type="button" hidden>
-      Start Daily Garden
+      Start
     </button>
     
     <p id="forecastResult" hidden></p>
@@ -790,7 +790,7 @@
     
         if (error) throw error;
         row = Array.isArray(row) ? row[0] : row;
-        if (!row) throw new Error("Missing Daily Garden result");
+        if (!row) throw new Error("Missing Daily Game result");
     
         if (row.lives_remaining !== null) {
           showServerResult(row);
@@ -804,9 +804,9 @@
           forecast === null ? "" : String(forecast);
     
       } catch (error) {
-        console.error("Daily Garden start failed:", error);
+        console.error("Daily Game start failed:", error);
         statusEl.textContent =
-          "Could not start Daily Garden. Please try again.";
+          "Could not start Daily Game. Please try again.";
         return;
     
       } finally {
@@ -1172,7 +1172,7 @@
           JSON.stringify(state)
         );
       } catch (error) {
-        console.warn("Daily Garden save failed:", error);
+        console.warn("Daily Game save failed:", error);
       }
     }
     
@@ -1435,15 +1435,14 @@
           forecastSelect.value =
             forecast === null ? "" : String(forecast);
     
-          statusEl.textContent =
-            "Daily Garden already started. Resume on your original browser.";
+          statusEl.textContent = "Daily Game already started. Resume on your original browser.";
         }
     
       } catch (error) {
-        console.error("Daily Garden load failed:", error);
+        console.error("Daily Game load failed:", error);
         dailyBlocked = true;
         statusEl.textContent =
-          "Could not load Daily Garden. Please refresh.";
+          "Could not load Daily Game. Please refresh.";
       }
     }
     
@@ -1473,7 +1472,7 @@
     
         if (error) throw error;
         row = Array.isArray(row) ? row[0] : row;
-        if (!row) throw new Error("Missing Daily Garden result");
+        if (!row) throw new Error("Missing Daily Game result");
     
         const matchingResult =
           lives === row.lives_remaining &&
@@ -1482,9 +1481,8 @@
         showServerResult(row, matchingResult);
     
       } catch (error) {
-        console.error("Daily Garden result save failed:", error);
-        statusEl.textContent =
-          "Result saved locally. Refresh to retry syncing.";
+        console.error("Daily Game result save failed:", error);
+        statusEl.textContent = "Result saved locally. Refresh to retry syncing.";
       } finally {
         dailyBusy = false;
         render();
@@ -1543,7 +1541,7 @@
       
       if (gameMode === "daily") {
         dailyBusy = true;
-        statusEl.textContent = "Loading Daily Garden...";
+        statusEl.textContent = "Loading Daily Game...";
         render();
       
         await loadDailyAccount();      
