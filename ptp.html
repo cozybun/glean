@@ -292,6 +292,21 @@
     
     .game-home-btn:hover { background: var(--dark-purple); }
 
+    #ptpApp #startBtn {
+      display: block;
+      margin: 1rem auto;
+      background: var(--brand-green);
+      font-size: 1.2rem;
+    }
+    
+    #ptpApp #startBtn:hover { background: var(--dark-green); }
+    
+    #startHint {
+      color: #000;
+      font-size: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
     @media (max-width: 480px) {
       .question-card { padding: 1rem; }
       #questionText { font-size: 1.15rem; }
@@ -356,6 +371,10 @@
         <option value="4"> 4 </option>
         <option value="5"> 5 </option>
       </select>
+
+      <button id="startBtn" type="button">
+        Start
+      </button>
     
       <p id="forecastFeedback" hidden></p>
     </div>
@@ -363,6 +382,9 @@
           aria-expanded="false" aria-controls="instructions">
         How to Play
       </button>
+      <p id="startHint">
+        Make your forecast before starting! 🔮
+      </p>
       <div id="progress" aria-label="Daily progress"></div>
       <div class="question-card">
 
@@ -415,6 +437,8 @@
     let game = null;
     let activeIndex = 0;
     let busy = false;
+    let started = false;
+    let forecastStorageKey = null;
     let setAudioContext = null;
     let setSoundsEnabled = true;
     
@@ -524,7 +548,13 @@
       el("dailyDate").textContent = formatDate(game.date);
       const forecastSelect = el("sameForecast");
       
-      forecastSelect.disabled = busy || game.forecast_locked;
+      started = started || game.forecast_locked || game.questions.some(q => q.selected_answer !== null);
+      forecastSelect.disabled = busy || started;      
+      el("startBtn").hidden = started;
+      el("startHint").hidden = started;
+      el("progress").hidden = !started;
+      document.querySelector(".question-card").hidden = !started;
+      
       if (game.forecast_locked) { forecastSelect.value = game.forecast ?? ""; }
       el("forecastFeedback").hidden = !game.completed || game.forecast == null;
       
@@ -662,12 +692,24 @@
           return;
         }
 
+        forecastStorageKey = `glean_ptp_forecast_${sessionData.session.user.id}_${game.date}`;
+        started = Boolean(game.forecast_locked);
+        
+        if (!started) {
+          try {
+            const saved = localStorage.getItem(forecastStorageKey);
+        
+            if (saved !== null && ["", "0", "1", "2", "3", "4", "5"].includes(saved)) {
+              el("sameForecast").value = saved;
+              started = true;
+            }
+          } catch {}
+        }
         const nextIndex = game.questions.findIndex(
           q => q.selected_answer === null
         );
 
         activeIndex = nextIndex === -1 ? 4 : nextIndex;
-
         el("status").textContent = "";
         render();
 
@@ -682,7 +724,7 @@
     }
 
     async function submitAnswer(answer) {
-      if (busy || !game || game.completed) return;
+      if (busy || !started || !game || game.completed) return;
       const q = game.questions[activeIndex];    
       if (q.selected_answer !== null) return;
       
@@ -729,6 +771,21 @@
       btn.addEventListener("click", () => {
         submitAnswer(btn.dataset.answer);
       });
+    });
+
+    el("startBtn").addEventListener("click", () => {
+      if (!game || busy || started) return;
+    
+      try {
+        localStorage.setItem(
+          forecastStorageKey,
+          el("sameForecast").value
+        );
+      } catch {}
+    
+      started = true;
+      playSetSound("pop");
+      render();
     });
 
     el("nextBtn").addEventListener("click", () => {
