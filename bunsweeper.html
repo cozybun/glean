@@ -381,7 +381,7 @@
   <audio id="bgMusic" preload="none"
          aria-label="Background music"></audio>
   <a href="/home" class="game-home-btn"> Go to Home </a>
-  <h1> 🐰 Bunsweeper ⚡ </h1>
+  <h1> Bunsweeper ⚡ </h1>
   <div class="controls">
     <button class="control-btn mode-btn" id="dailyBtn">
       Daily 📅
@@ -837,7 +837,7 @@
           endGame(false);
         } else {
           statusEl.textContent =
-            "Ouch! Spicy hay! ⚡ Keep going, Bun!";
+            "Ouch! ⚡ Spicy hay! Keep going!";
         }
 
         render();
@@ -915,7 +915,7 @@
         const earned = getCredits() - oldCredits;
     
         if (lost > 0) {
-          statusEl.textContent = `Ouch! Spicy hay! ⚡ Lost ${lost} ${lost === 1 ? "life" : "lives"}.`;
+          statusEl.textContent = `Ouch! ⚡ Spicy hay! Lost ${lost} ${lost === 1 ? "life" : "lives"}.`;
         }
     
         if (earned > 0) {
