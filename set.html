@@ -1176,7 +1176,7 @@
           return;
         }
   
-        select.value = dailySetForecast ?? "";
+        select.value = dailySetForecastLocked ? (dailySetForecast ?? "") : "2";
         select.disabled = dailySetForecastLocked;
         panel.hidden = false;
   
