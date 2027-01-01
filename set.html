@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css">
   
   <style>
-    #set-board {
+    #setBoard {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
@@ -18,29 +18,29 @@
     }
 
     main > a,
-    #set-message {
+    #setMessage {
       display: block;
       text-align: center;
     }
 
     main > h1 { margin: 1.5rem 0; }
-    #set-count + #set-message { margin-top: 1rem; }
+    #setCount + #setMessage { margin-top: 1rem; }
 
-    #set-count {
+    #setCount {
       margin: 1.5rem 0 0.3rem;
       text-align: center;
       font-size: 1.5rem;
       font-weight: 800;
     }
 
-    #set-message {
+    #setMessage {
       margin: 0;
       font-size: 1.5rem;
       line-height: 1.5;
       min-height: 3em;
     }
 
-    #set-results {
+    #setResults {
       display: flex;
       justify-content: center;
       align-items: flex-start;
@@ -49,27 +49,27 @@
       text-align: center;
     }
 
-    #set-results p {
+    #setResults p {
       margin: 0.5rem 0;
       font-weight: 800;
     }
 
     @media (max-width: 480px) {
-      #set-results {
+      #setResults {
         flex-direction: column;
         align-items: center;
         gap: 0.8rem;
       }
     }
 
-    body:has(#set-board) {
+    body:has(#setBoard) {
       max-width: none;
       margin: 0;
       width: 100%;
       box-sizing: border-box;
     }
     
-    body:has(#set-board) main {
+    body:has(#setBoard) main {
       width: 100%;
       max-width: none;
       margin: 0;
@@ -101,7 +101,7 @@
     }
     
     /* Default card appearance in all interaction states */
-    #set-board .set-card {
+    #setBoard .set-card {
       background: #faf5ff !important;
       border-color: #d9b7f5 !important;
       box-shadow: none !important;
@@ -109,7 +109,7 @@
     }
     
     /* Selected card appearance */
-    #set-board .set-card.selected {
+    #setBoard .set-card.selected {
       background: #ede0ff !important;
       border-color: #9333ea !important;
       box-shadow: 0 0 0 3px #9333ea !important;
@@ -130,13 +130,13 @@
       stroke-linejoin: round;
     }    
     .set-card[data-shading="striped"][data-color="green"] svg [fill="currentColor"] {
-      fill: url(#stripes-green);
+      fill: url(#stripesGreen);
     }    
     .set-card[data-shading="striped"][data-color="red"] svg [fill="currentColor"] {
-      fill: url(#stripes-red);
+      fill: url(#stripesRed);
     }
     .set-card[data-shading="striped"][data-color="blue"] svg [fill="currentColor"] {
-      fill: url(#stripes-blue);
+      fill: url(#stripesBlue);
     }
 
     .set-home-btn {
@@ -154,7 +154,7 @@
       background: var(--dark-purple);
     }
 
-    #set-rules-btn, #set-rules-close {
+    #helpBtn, #closeHelpBtn {
       display: block;
       margin: 0.75rem auto;
       padding: 0.7rem 1rem;
@@ -168,12 +168,12 @@
       font-weight: 700;
     }
     
-    #set-rules-btn:hover,
-    #set-rules-close:hover {
+    #helpBtn:hover,
+    #closeHelpBtn:hover {
       background: var(--dark-blue);
     }
     
-    #set-rules-toast {
+    #instructions {
       position: fixed;
       width: min(360px, 90vw);
       max-height: 85vh;
@@ -188,16 +188,16 @@
       box-shadow: 0 8px 30px rgba(0,0,0,0.18);
     }
     
-    #set-rules-toast::backdrop {
+    #instructions::backdrop {
       background: rgba(0,0,0,0.25);
     }
     
-    #set-rules-toast p {
+    #instructions p {
       font-size: 0.95rem;
       line-height: 1.5;
     }
     
-    #set-rules-example {
+    #helpExample {
       display: flex;
       justify-content: center;
       gap: 8px;
@@ -233,14 +233,14 @@
       pointer-events: none;
     }
 
-    #set-modes {
+    #setModes {
       display: flex;
       justify-content: center;
       gap: 0.75rem;
       margin: 1rem 0;
     }
     
-    #set-modes a {
+    #setModes a {
       padding: 0.6rem 1rem;
       border: 2px solid #d9b7f5;
       border-radius: 12px;
@@ -251,17 +251,17 @@
       transition: background 0.2s;
     }
     
-    #set-modes a:hover {
+    #setModes a:hover {
       background: var(--dark-purple);
     }
     
-    #set-modes a.active {
+    #setModes a.active {
       background: var(--brand-purple);
       border-color: var(--brand-purple);
       color: white;
     }
 
-    #daily-share-btn, #daily-retry-btn {
+    #shareBtn, #retryBtn {
       display: block;
       margin: 1.5rem auto;
       padding: 0.75rem 1.4rem;
@@ -275,17 +275,17 @@
       cursor: pointer;
     }
 
-    #daily-share-btn:hover,
-    #daily-retry-btn:hover {
+    #shareBtn:hover,
+    #retryBtn:hover {
       background: var(--dark-green);
     }
 
-    #daily-retry-btn:disabled {
+    #retryBtn:disabled {
       opacity: 0.6;
       cursor: wait;
     }
 
-    #daily-date {
+    #dailyDate {
       color: #000;
       font-family: Arial, Helvetica, sans-serif;
       text-align: center;
@@ -323,19 +323,19 @@
     }
     
     #musicToggle:active, #setSoundToggle:active { transform: scale(0.96); }
-    #pet-reward-btn[hidden] { display: none !important; }
-    #daily-forecast-panel {
+    #petRewardBtn[hidden] { display: none !important; }
+    #forecastPanel {
       text-align: center;
       margin: 1.5rem auto;
       color: var(--dark-purple);
       font-weight: 700;
     }
     
-    #daily-forecast-panel[hidden] {
+    #forecastPanel[hidden] {
       display: none !important;
     }
     
-    #daily-forecast-select {
+    #forecastSelect {
       padding: 0.6rem;
       border: 1px solid var(--brand-purple);
       border-radius: 8px;
@@ -343,7 +343,7 @@
       background: white;
     }
     
-    #daily-start-btn {
+    #dailyStartBtn {
       display: block;
       margin: 1rem auto;
       padding: 0.85rem 1rem;
@@ -358,11 +358,11 @@
       font-weight: 700;
     }
     
-    #daily-start-btn:hover {
+    #dailyStartBtn:hover {
       background: var(--dark-green);
     }
     
-    #daily-start-btn:disabled {
+    #dailyStartBtn:disabled {
       opacity: 0.5;
       cursor: wait;
     }
@@ -393,17 +393,17 @@
   <main>
     <a href="home.html" class="set-home-btn"> Go to Home </a>
     <h1> Pet Set 🎴 </h1>
-    <div id="set-modes">
-      <a href="set.html?mode=daily" id="daily-mode"> Daily 📅 </a>
-      <a href="set.html?mode=pet" id="pet-mode"> Endless 🐾 </a>
+    <div id="setModes">
+      <a href="set.html?mode=daily" id="dailyMode"> Daily 📅 </a>
+      <a href="set.html?mode=pet" id="petMode"> Endless 🐾 </a>
     </div>
-    <p id="daily-date" hidden></p>
-    <div id="daily-forecast-panel" hidden>
-      <label for="daily-forecast-select">
+    <p id="dailyDate" hidden></p>
+    <div id="forecastPanel" hidden>
+      <label for="forecastSelect">
         🔮 Forecast your mistakes:
       </label>
     
-      <select id="daily-forecast-select">
+      <select id="forecastSelect">
         <option value=""> No forecast </option>
         <option value="0"> 0 </option>
         <option value="2" selected> 1–2 </option>
@@ -411,16 +411,16 @@
         <option value="6"> 5–6 </option>
       </select>
     
-      <button id="daily-start-btn" type="button">
+      <button id="dailyStartBtn" type="button">
         Start Pet Set
       </button>
     </div>
-    <button id="set-rules-btn" type="button">
+    <button id="helpBtn" type="button">
       How to Play
     </button>
     
-    <dialog id="set-rules-toast" aria-labelledby="set-rules-title">
-      <h3 id="set-rules-title"> How to Play </h3>
+    <dialog id="instructions" aria-labelledby="helpTitle">
+      <h3 id="helpTitle"> How to Play </h3>
     
       <p> Each card has 4 features: </p>    
       <p>
@@ -431,7 +431,7 @@
       </p>    
       <p> Select 3 cards. <strong> For each feature, </strong> all 3 cards must be either <strong> all the same </strong> or <strong> all different. </strong> </p>
     
-      <div id="set-rules-example"></div>    
+      <div id="helpExample"></div>    
       <p>
         <strong> ✅ Valid Set! </strong><br> Same number & shading. <br> Different animals & colors.
       </p>
@@ -443,14 +443,14 @@
         Time & mistakes are tracked. Have fun! 😊
       </p>
     
-      <button id="set-rules-close" type="button">
+      <button id="closeHelpBtn" type="button">
         Understood! ✅
       </button>
     </dialog>
-    <p id="set-count"> Sets found: 0 </p>
-    <p id="set-message" aria-live="polite"> Select 3 cards to find a Set! 🃏 </p>
+    <p id="setCount"> Sets found: 0 </p>
+    <p id="setMessage" aria-live="polite"> Select 3 cards to find a Set! 🃏 </p>
     
-    <div id="set-board" style="display:none;">
+    <div id="setBoard" style="display:none;">
       <button class="set-card" data-animal="bun" data-color="green" data-number="1" data-shading="solid"> 🐰</button>
       <button class="set-card" data-animal="snake" data-color="red" data-number="2" data-shading="striped"> 🐍 </button>
       <button class="set-card" data-animal="wolf" data-color="blue" data-number="3" data-shading="outline"> 🐺 </button>
@@ -572,17 +572,17 @@
     <svg width="0" height="0" aria-hidden="true"
          xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <pattern id="stripes-green" width="8" height="8"
+        <pattern id="stripesGreen" width="8" height="8"
                  patternUnits="userSpaceOnUse">
           <path d="M 0 0 L 8 8" stroke="#16a34a" stroke-width="3"/>
         </pattern>
   
-        <pattern id="stripes-red" width="8" height="8"
+        <pattern id="stripesRed" width="8" height="8"
                  patternUnits="userSpaceOnUse">
           <path d="M 0 0 L 8 8" stroke="#dc2626" stroke-width="3"/>
         </pattern>
   
-        <pattern id="stripes-blue" width="8" height="8"
+        <pattern id="stripesBlue" width="8" height="8"
                  patternUnits="userSpaceOnUse">
           <path d="M 0 0 L 8 8" stroke="#2563eb" stroke-width="3"/>
         </pattern>
@@ -624,9 +624,9 @@
   }
 
   function showPetReward(target) {
-    document.getElementById("pet-reward-btn")?.remove();  
+    document.getElementById("petRewardBtn")?.remove();  
     const button = document.createElement("a");
-    button.id = "pet-reward-btn";
+    button.id = "petRewardBtn";
     button.href = "pet.html";
     button.className = "set-home-btn";
     button.textContent = "🐰 Pet Bun 🥰";
@@ -636,11 +636,11 @@
 
   function showDailyResult(result, newlyCompleted = false) {
     cards.forEach(card => card.disabled = true);
-    document.getElementById("set-board").style.display = "none";
-    document.getElementById("set-count").textContent = `Sets found: ${result.sets}`;
+    document.getElementById("setBoard").style.display = "none";
+    document.getElementById("setCount").textContent = `Sets found: ${result.sets}`;
 
-    const message = document.getElementById("set-message");
-    document.getElementById("daily-forecast-panel").hidden = true;
+    const message = document.getElementById("setMessage");
+    document.getElementById("forecastPanel").hidden = true;
     
     const correctForecast = isSetForecastCorrect(result.forecast, result.mistakes);
     const rewardCoins = Number(result.rewardGranted === true) + Number(result.bonusGranted === true);
@@ -654,9 +654,9 @@
     const seconds = result.seconds % 60;
     const formattedTime =`${minutes}:${String(seconds).padStart(2, "0")}`;
 
-    document.getElementById("set-results")?.remove();
+    document.getElementById("setResults")?.remove();
     const results = document.createElement("div");
-    results.id = "set-results";
+    results.id = "setResults";
 
     const timeResult = document.createElement("p");
     timeResult.textContent = `Completion time: ${formattedTime} ⏱️`;
@@ -687,10 +687,10 @@
     
     results.append(timeColumn, mistakesColumn);
     message.after(results);
-    document.getElementById("daily-share-btn")?.remove();
+    document.getElementById("shareBtn")?.remove();
 
     const shareButton = document.createElement("button");
-    shareButton.id = "daily-share-btn";
+    shareButton.id = "shareBtn";
     shareButton.type = "button";
     shareButton.textContent = "Share";
 
@@ -728,7 +728,7 @@
     results.after(shareButton);
     showPetReward(shareButton);
     if (newlyCompleted) {
-      document.getElementById("pet-reward-btn").hidden = true;
+      document.getElementById("petRewardBtn").hidden = true;
     
       updateAndDisplaySetPBs(
         result.seconds,
@@ -736,7 +736,7 @@
         timeResult,
         mistakesResult
       ).finally(() => {
-        document.getElementById("pet-reward-btn").hidden = false;
+        document.getElementById("petRewardBtn").hidden = false;
       });
     } else {
       loadSetPBs().then(best => {
@@ -762,8 +762,8 @@
   }
 
   async function submitDailyResult(result) {
-    const message = document.getElementById("set-message");
-    document.getElementById("daily-retry-btn")?.remove();
+    const message = document.getElementById("setMessage");
+    document.getElementById("retryBtn")?.remove();
 
     message.textContent = "Saving Daily Set... ⏳";
     message.style.color = "var(--brand-purple)";
@@ -779,7 +779,7 @@
     message.style.color = "var(--brand-red)";
 
     const retryButton = document.createElement("button");
-    retryButton.id = "daily-retry-btn";
+    retryButton.id = "retryBtn";
     retryButton.type = "button";
     retryButton.textContent = "Retry Save 🔄";
 
@@ -788,7 +788,7 @@
       submitDailyResult(result);
     });
 
-    const results = document.getElementById("set-results");
+    const results = document.getElementById("setResults");
     (results || message).after(retryButton);
   }
 
@@ -1133,7 +1133,7 @@
     : Math.random;
 
   const activeMode = document.getElementById(
-    isDaily ? "daily-mode" : "pet-mode"
+    isDaily ? "dailyMode" : "petMode"
   );
 
   activeMode.classList.add("active");
@@ -1144,7 +1144,7 @@
     const year = dateString.slice(0, 4);
     const month = dateString.slice(4, 6);
     const day = dateString.slice(6, 8);
-    const dateLabel = document.getElementById("daily-date");
+    const dateLabel = document.getElementById("dailyDate");
 
     dateLabel.textContent = new Date(
       Number(year), Number(month) - 1, Number(day)
@@ -1163,10 +1163,10 @@
   if (isDaily) {
     cards.forEach(card => card.disabled = true);
   
-    const message = document.getElementById("set-message");
-    const panel = document.getElementById("daily-forecast-panel");
-    const select = document.getElementById("daily-forecast-select");
-    const startBtn = document.getElementById("daily-start-btn");  
+    const message = document.getElementById("setMessage");
+    const panel = document.getElementById("forecastPanel");
+    const select = document.getElementById("forecastSelect");
+    const startBtn = document.getElementById("dailyStartBtn");  
     message.textContent = "Checking Daily Set... ⏳";
   
     loadDailySet()
@@ -1201,7 +1201,7 @@
             }
   
             panel.hidden = true;  
-            document.getElementById("set-board").style.display = "";
+            document.getElementById("setBoard").style.display = "";
             cards.forEach(card => card.disabled = false);
             message.textContent = "Select 3 cards to find a Set! 🃏";
   
@@ -1219,7 +1219,7 @@
       });
   
   } else {
-    document.getElementById("set-board").style.display = "";
+    document.getElementById("setBoard").style.display = "";
   }
 
   function createSeededRandom(seed) {
@@ -1423,11 +1423,11 @@
       if (chosenCards.length < 3) { playSetSound("pop"); }
   
       if (chosenCards.length === 3) {
-        const message = document.getElementById("set-message");
+        const message = document.getElementById("setMessage");
   
         if (isValidSet(chosenCards)) {
           setsFound++;
-          document.getElementById("set-count").textContent = `Sets found: ${setsFound}`;
+          document.getElementById("setCount").textContent = `Sets found: ${setsFound}`;
           message.textContent = "Valid Set! 🎉";
           message.style.color = "var(--brand-green)";
   
@@ -1537,7 +1537,7 @@
           timeResult.style.fontWeight = "800";
           
           const results = document.createElement("div");
-          results.id = "set-results";
+          results.id = "setResults";
           const timeColumn = document.createElement("div");
           const mistakesColumn = document.createElement("div");
           results.append(timeColumn, mistakesColumn);
@@ -1579,18 +1579,18 @@
       }
     });
   });
-    const rulesToast = document.getElementById("set-rules-toast");
-    document.getElementById("set-rules-btn")
+    const rulesToast = document.getElementById("instructions");
+    document.getElementById("helpBtn")
       .addEventListener("click", () => {
         rulesToast.showModal();
       });
     
-    document.getElementById("set-rules-close")
+    document.getElementById("closeHelpBtn")
       .addEventListener("click", () => {
         rulesToast.close();
       });
     
-    const exampleBoard = document.getElementById("set-rules-example");
+    const exampleBoard = document.getElementById("helpExample");
     [
       { animal: "bun", color: "green" },
       { animal: "snake", color: "blue" },
